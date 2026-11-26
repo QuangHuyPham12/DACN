@@ -51,7 +51,7 @@ class CustomerAccountController extends Controller
         if (RateLimiter::tooManyAttempts($key, 5)) {
             return back()->withErrors(['email' => 'Bạn thử quá nhiều lần. Vui lòng thử lại sau một phút.'])->onlyInput('email');
         }
-        if (! Auth::guard('customer')->attempt($data)) {
+        if (! Auth::guard('customer')->attempt($data + ['is_active' => true])) {
             RateLimiter::hit($key, 60);
 
             return back()->withErrors(['email' => 'Email hoặc mật khẩu chưa đúng.'])->onlyInput('email');
@@ -92,7 +92,7 @@ class CustomerAccountController extends Controller
     {
         $data = $request->validate(['current_password' => 'required|current_password:customer', 'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()]]);
         $account = Auth::guard('customer')->user();
-        $account->forceFill(['password' => $data['password'], 'auth_version' => $account->auth_version + 1])->save();
+        $account->forceFill(['password' => $data['password'], 'auth_version' => $account->auth_version + 1, 'remember_token' => null])->save();
         $request->session()->put('customer_auth_version', $account->auth_version);
         $request->session()->regenerate();
 

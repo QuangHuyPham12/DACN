@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdvisorController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CustomerAccountAdminController;
 use App\Http\Controllers\CustomerAccountController;
 use App\Http\Controllers\CustomerCareAdminController;
 use App\Http\Controllers\CustomerCareController;
@@ -116,6 +117,9 @@ Route::prefix('admin')->middleware(['auth', 'role:admin,staff'])->group(function
         Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])->name('purchases.show');
         Route::post('/purchases/{purchase}/confirm', [PurchaseController::class, 'confirm'])->name('purchases.confirm');
         Route::get('/reports', [DashboardController::class, 'reports'])->name('reports');
+        Route::get('/customer-accounts', [CustomerAccountAdminController::class, 'index'])->name('customer-accounts.index');
+        Route::patch('/customer-accounts/{account}/status', [CustomerAccountAdminController::class, 'status'])->name('customer-accounts.status');
+        Route::patch('/customer-accounts/{account}/password', [CustomerAccountAdminController::class, 'password'])->name('customer-accounts.password');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::post('/users', [UserController::class, 'save'])->name('users.store');
         Route::put('/users/{user}', [UserController::class, 'save'])->name('users.update');

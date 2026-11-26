@@ -32,7 +32,7 @@ Nếu website đã chạy tại cổng 8000, mở URL trực tiếp. MySQL và P
 
 Các tài khoản và giao dịch là dữ liệu giả lập cho đồ án. Mã `SOLE10`: giảm 10%, tối đa 150.000đ, đơn từ 500.000đ. Mã `WELCOME50`: giảm 50.000đ, đơn từ 500.000đ. Mỗi mã có 1.000 lượt và có thể được quản trị viên sửa/tắt.
 
-Dữ liệu nền: 24 mẫu giày, 72 biến thể, 6 thương hiệu, 4 loại giày, 4 nhà cung cấp, 5 phiếu nhập và đơn bán trên nhiều ngày. Các lần kiểm tra trình duyệt có thể bổ sung đơn demo. Hình mặc định là SVG minh họa của dự án, không phải ảnh sản phẩm chính hãng; quản trị viên có thể tải ảnh JPG/PNG/WebP.
+Dữ liệu nền sau khi seed mới: 42 mẫu giày demo, size EU 36–45 (900 biến thể demo), nhiều thương hiệu và 5 loại giày; ảnh của 18 mẫu bổ sung lấy từ Wikimedia Commons và ghi công tại [nguồn ảnh](public/assets/catalog/additions/README.md). Ảnh các mẫu ban đầu gồm ảnh minh họa; ảnh sản phẩm không chứng minh màu/size hoặc hàng có thật. Giá và tồn kho là dữ liệu demo, không phải cam kết bán hàng. Trên máy làm đồ án đã nhập thêm 9 phiếu mua **giả lập** cho 828 biến thể hết hàng để thử đặt hàng; các phiếu này không phải giao dịch nhập hàng thật và không được tạo tự động trên database mới.
 
 ## Bản cập nhật trải nghiệm khách hàng
 

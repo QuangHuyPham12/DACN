@@ -22,8 +22,8 @@ class CatalogCompletionTest extends TestCase
     {
         Storage::fake('public');
         $this->seed();
-        $this->assertDatabaseCount('products', 24);
-        $this->assertDatabaseCount('product_images', 48);
+        $this->assertDatabaseCount('products', 42);
+        $this->assertDatabaseCount('product_images', 66);
         $this->assertDatabaseCount('categories', 5);
         foreach (app(DemoCatalog::class)->entries() as $entry) {
             $product = Product::where('name', $entry['name'])->firstOrFail();
@@ -63,7 +63,7 @@ class CatalogCompletionTest extends TestCase
         $product->update(['category_id' => Category::where('name', 'Giày casual')->firstOrFail()->id]);
         app(DemoCatalog::class)->sync();
         $this->assertSame('Giày casual', $product->fresh()->category->name);
-        $this->assertDatabaseCount('product_images', 48);
+        $this->assertDatabaseCount('product_images', 66);
         foreach ($before as $table => $data) {
             $this->assertSame($data, DB::table($table)->orderBy('id')->get()->toJson(), $table);
         }

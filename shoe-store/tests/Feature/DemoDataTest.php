@@ -19,8 +19,8 @@ class DemoDataTest extends TestCase
     {
         $this->seed();
 
-        $this->assertDatabaseCount('products', 24);
-        $this->assertDatabaseCount('product_variants', 72);
+        $this->assertDatabaseCount('products', 42);
+        $this->assertDatabaseCount('product_variants', 900);
         $this->assertDatabaseCount('purchase_orders', 5);
         $this->assertDatabaseCount('sales_orders', 30);
         $this->assertDatabaseCount('payments', 27);

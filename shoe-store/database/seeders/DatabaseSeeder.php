@@ -30,6 +30,8 @@ class DatabaseSeeder extends Seeder
         $this->call(ExtensionSeeder::class);
         // Never reset an existing shop or overwrite real accounts on a second seed run.
         if (Product::exists() || User::whereIn('email', ['admin@sole.vn', 'staff@sole.vn'])->exists()) {
+            $this->call(AdditionalShoeCatalogSeeder::class);
+            $this->call(DemoSizeRangeSeeder::class);
             $this->command?->warn('Dữ liệu đã tồn tại. Bỏ qua dữ liệu demo để bảo toàn cửa hàng.');
 
             return;
@@ -90,5 +92,7 @@ class DatabaseSeeder extends Seeder
             }
         });
         app(DemoCatalog::class)->sync();
+        $this->call(AdditionalShoeCatalogSeeder::class);
+        $this->call(DemoSizeRangeSeeder::class);
     }
 }

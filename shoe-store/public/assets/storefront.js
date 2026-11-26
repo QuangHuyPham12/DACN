@@ -1,4 +1,46 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const carousel = document.querySelector('[data-hero-carousel]');
+  if (carousel) {
+    const track = carousel.querySelector('.hero-slide-track');
+    const slides = [...carousel.querySelectorAll('[data-hero-slide]')];
+    const counter = carousel.querySelector('[data-hero-counter]');
+    const status = carousel.querySelector('[data-hero-status]');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let timer;
+    let scrollTimer;
+    let current = 0;
+    const nearest = () => slides.reduce((best, slide, index) =>
+      Math.abs(slide.offsetLeft - track.scrollLeft) < Math.abs(slides[best].offsetLeft - track.scrollLeft) ? index : best, 0);
+    const sync = (announce = false) => {
+      if (!slides.length) return;
+      const next = nearest();
+      if (announce && next !== current) status.textContent = `Mẫu ${next + 1} trên ${slides.length}: ${slides[next].querySelector('img').alt}`;
+      current = next;
+      counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+    };
+    const goTo = (index) => {
+      if (!slides.length) return;
+      track.scrollTo({ left: slides[(index + slides.length) % slides.length].offsetLeft, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+    };
+    const stop = () => { clearInterval(timer); timer = undefined; };
+    const start = () => {
+      stop();
+      if (!reducedMotion.matches && slides.length > 1 && !document.hidden && !carousel.matches(':hover') && !carousel.matches(':focus-within')) {
+        timer = setInterval(() => goTo(nearest() + 1), 5200);
+      }
+    };
+    carousel.querySelector('[data-hero-prev]').addEventListener('click', () => goTo(nearest() - 1));
+    carousel.querySelector('[data-hero-next]').addEventListener('click', () => goTo(nearest() + 1));
+    track.addEventListener('scroll', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(() => sync(true), 120); });
+    carousel.addEventListener('mouseenter', stop);
+    carousel.addEventListener('mouseleave', start);
+    carousel.addEventListener('focusin', stop);
+    carousel.addEventListener('focusout', () => setTimeout(start, 0));
+    document.addEventListener('visibilitychange', start);
+    reducedMotion.addEventListener('change', start);
+    sync();
+    start();
+  }
   const menuButton = document.querySelector('[data-shop-menu]');
   const menu = document.querySelector('#shop-menu');
   const closeMenu = () => { menu?.classList.remove('open'); menuButton?.setAttribute('aria-expanded', 'false'); };

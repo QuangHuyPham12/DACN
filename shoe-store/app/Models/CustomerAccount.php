@@ -10,7 +10,7 @@ class CustomerAccount extends Authenticatable
 {
     use Notifiable;
 
-    protected $attributes = ['auth_version' => 1];
+    protected $attributes = ['auth_version' => 1, 'is_active' => true];
 
     public function sendPasswordResetNotification($token): void
     {
@@ -21,7 +21,7 @@ class CustomerAccount extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
-    protected $casts = ['password' => 'hashed'];
+    protected $casts = ['password' => 'hashed', 'is_active' => 'boolean'];
 
     public function customer()
     {

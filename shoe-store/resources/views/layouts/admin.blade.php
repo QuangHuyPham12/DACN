@@ -10,6 +10,7 @@
 @if(auth()->user()->role === 'admin')<a class="nav-link {{ request()->routeIs('purchases.*') ? 'active' : '' }}" href="{{ route('purchases.index') }}"><x-icon name="truck"/>Nhập hàng</a>@endif
 <a class="nav-link {{ request()->is('admin/data/customers') || request()->routeIs('customers.show') ? 'active' : '' }}" href="{{ route('data.index','customers') }}"><x-icon name="users"/>Khách hàng</a>
 @if(auth()->user()->role === 'admin')
+<a class="nav-link {{ request()->routeIs('customer-accounts.*') ? 'active' : '' }}" href="{{ route('customer-accounts.index') }}"><x-icon name="users"/>Tài khoản khách hàng</a>
 <a class="nav-link {{ request()->routeIs('reports') ? 'active' : '' }}" href="{{ route('reports') }}"><x-icon name="chart"/>Báo cáo doanh thu</a>
 <a class="nav-link {{ request()->routeIs('returns.*') ? 'active' : '' }}" href="{{ route('returns.index') }}"><x-icon name="bag"/>Trả hàng & hoàn tiền</a>
 <a class="nav-link {{ request()->routeIs('coupons.*') ? 'active' : '' }}" href="{{ route('coupons.index') }}"><x-icon name="tag"/>Mã giảm giá</a>
