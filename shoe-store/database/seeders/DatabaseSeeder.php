@@ -11,6 +11,7 @@ use App\Models\ProductVariant;
 use App\Models\Size;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Services\DemoCatalog;
 use App\Services\StoreService;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -42,10 +43,11 @@ class DatabaseSeeder extends Seeder
             $colors = collect(['Trắng', 'Đen', 'Kem'])->map(fn ($name) => Color::firstOrCreate(['name' => $name]));
             $suppliers = collect(['Công ty Giày Việt', 'Phân phối Thể thao Bắc Ninh', 'Sneaker Distribution', 'Công ty An Phát'])->map(fn ($name, $i) => Supplier::create(['name' => $name, 'phone' => '090000000'.($i + 1), 'email' => 'supplier'.($i + 1).'@example.com', 'address' => 'Địa chỉ nhà cung cấp giả lập '.($i + 1).', Bắc Ninh']));
             $customers = collect(['Nguyễn Minh Anh', 'Trần Đức Nam', 'Lê Thu Hà', 'Phạm Hoàng Long', 'Đỗ Ngọc Mai', 'Vũ Thanh Tùng', 'Ngô Hải Yến', 'Bùi Quang Minh'])->map(fn ($name, $i) => Customer::create(['name' => $name, 'phone' => '091000000'.($i + 1), 'email' => 'customer'.($i + 1).'@example.com', 'address' => 'Địa chỉ khách hàng giả lập '.($i + 1).', Hà Nội']));
-            $names = ['Air Force Everyday', 'Court Vision Low', 'Air Max Motion', 'Revolution Runner', 'Stan Smith Classic', 'Grand Court Base', 'Runfalcon Daily', 'Lite Racer Adapt', '574 Heritage', '327 Lifestyle', 'Fresh Foam Arishi', '480 Court', 'Chuck Taylor Low', 'Chuck 70 Canvas', 'Star Player Classic', 'Run Star Motion', 'Old Skool Essential', 'Authentic Canvas', 'Slip On Classic', 'Sk8 Low Daily', 'Caven Court', 'Smash Casual', 'RS Move Runner', 'Suede Classic'];
-            foreach ($names as $i => $name) {
-                $product = Product::create(['name' => $name, 'brand_id' => $brands[intdiv($i, 4)]->id, 'category_id' => $categories[$i % 4]->id,
-                    'description' => 'Thiết kế dễ phối đồ cho nhịp sống hằng ngày. Phom giày gọn gàng, đế êm và bảng màu trung tính. Chọn đúng kích cỡ và màu sắc trong các lựa chọn bên dưới. Sản phẩm và hình minh họa dùng cho dữ liệu demo đồ án.', 'is_active' => true]);
+            foreach (app(DemoCatalog::class)->entries() as $i => $entry) {
+                $product = Product::create(array_intersect_key($entry, array_flip(['name', 'description', 'material', 'fit_note', 'care_note', 'size_note'])) + [
+                    'brand_id' => $brands[intdiv($i, 4)]->id,
+                    'category_id' => Category::firstOrCreate(['name' => $entry['category']])->id,
+                    'is_active' => true, 'is_demo' => true]);
                 foreach ([0, 1, 2] as $j) {
                     $product->variants()->create(['size_id' => $sizes[$j + 1]->id, 'color_id' => $colors[$j]->id,
                         'sku' => 'SOLE-'.str_pad($i + 1, 3, '0', STR_PAD_LEFT).'-'.($j + 39), 'price' => 650000 + ($i % 8) * 150000,
@@ -87,5 +89,6 @@ class DatabaseSeeder extends Seeder
                 Carbon::setTestNow();
             }
         });
+        app(DemoCatalog::class)->sync();
     }
 }

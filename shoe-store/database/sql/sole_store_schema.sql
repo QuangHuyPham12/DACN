@@ -147,6 +147,9 @@ alter table `support_requests` add constraint `support_requests_customer_account
 alter table `support_requests` add constraint `support_requests_handled_by_foreign` foreign key (`handled_by`) references `users` (`id`) on delete restrict;
 alter table `support_requests` add unique `support_requests_sales_order_id_unique`(`sales_order_id`);
 alter table `support_requests` add index `support_requests_status_index`(`status`);
+alter table `products` add `is_demo` tinyint(1) not null default '0';
+alter table `product_images` add `is_illustration` tinyint(1) not null default '0';
+ALTER TABLE product_variants ADD CONSTRAINT product_variants_reserved_stock_lte_stock CHECK (reserved_stock <= stock);
 
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (1, '0001_01_01_000000_create_users_table', 1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (2, '0001_01_01_000001_create_cache_table', 1);
@@ -155,6 +158,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (4, '2026_10_21_000
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (5, '2026_10_21_000002_extend_store_workflows', 1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (6, '2026_10_21_000003_add_qr_payments', 1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (7, '2026_10_21_000004_complete_customer_experience', 1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (8, '2026_10_22_000005_label_demo_catalog', 1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (9, '2026_11_20_000006_constrain_reserved_stock', 1);
 
 SET FOREIGN_KEY_CHECKS = 1;
 SET SQL_MODE = @SOLE_OLD_SQL_MODE;

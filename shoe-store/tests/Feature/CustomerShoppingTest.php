@@ -57,10 +57,24 @@ class CustomerShoppingTest extends TestCase
     public function test_customer_catalog_brands_and_login_pages_are_public_and_show_navigation(): void
     {
         foreach (['/', '/san-pham', '/thuong-hieu', '/tai-khoan/dang-nhap', '/tai-khoan/dang-ky'] as $url) {
-            $this->get($url)->assertOk()->assertSee('SOLE Assistant')->assertSee('Đăng nhập');
+            $this->get($url)->assertOk()->assertSee('SOLE Assistant')->assertSee('Đăng nhập')
+                ->assertHeader('X-Content-Type-Options', 'nosniff')
+                ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+                ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+                ->assertHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=()')
+                ->assertHeader('Content-Security-Policy', "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'");
         }
         $this->get('/thuong-hieu')->assertSee('Nike')->assertSee('Adidas')->assertSee('600.000đ');
         $this->get('/san-pham?brand_id='.$this->nike->brand_id)->assertViewHas('products', fn ($products) => $products->total() === 1 && $products->first()->id === $this->nike->id);
+    }
+
+    public function test_public_cart_writes_are_rate_limited(): void
+    {
+        $routes = app('router')->getRoutes();
+
+        $this->assertContains('throttle:20,1', $routes->getByName('shop.coupon')->gatherMiddleware());
+        $this->assertContains('throttle:30,1', $routes->getByName('shop.cart.add')->gatherMiddleware());
+        $this->assertContains('throttle:30,1', $routes->getByName('shop.cart.update')->gatherMiddleware());
     }
 
     public function test_catalog_sorts_and_displays_prices_for_the_matching_size(): void
@@ -149,10 +163,197 @@ class CustomerShoppingTest extends TestCase
     public function test_openai_connection_is_server_side_stateless_and_has_safe_fallback(): void
     {
         config(['advisor.api_key' => 'test-server-only', 'advisor.model' => 'gpt-4.1-mini']);
-        Http::fake(['api.openai.com/v1/responses' => Http::response(['output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => 'Bạn có thể tham khảo các lựa chọn Nike bên dưới.']]]]])]);
+        $reasoning = ['type' => 'reasoning', 'id' => 'rs_test', 'summary' => []];
+        Http::fakeSequence()->push($this->toolResponse('search_catalog', $this->searchArguments(['brand_ids' => [$this->nike->brand_id], 'size' => '40']), [$reasoning]))
+            ->push($this->textResponse('Bạn có thể tham khảo lựa chọn Nike bên dưới.'));
         $this->postJson('/tu-van', ['message' => 'Nike size 40'])->assertOk()->assertJsonPath('mode', 'ai')->assertJsonCount(1, 'products');
-        Http::assertSent(fn ($request) => $request->url() === 'https://api.openai.com/v1/responses' && $request['store'] === false && $request['model'] === 'gpt-4.1-mini' && str_contains($request['instructions'], 'verified_answer'));
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.openai.com/v1/responses' && $request['store'] === false && $request['model'] === 'gpt-4.1-mini'
+            && ! str_contains($request['instructions'], 'verified_answer') && $request['tools'][0]['strict'] === true && $request['parallel_tool_calls'] === false);
+        $continuation = Http::recorded()[1][0]['input'];
+        $this->assertContains($reasoning, $continuation);
+        $result = json_decode(collect($continuation)->firstWhere('type', 'function_call_output')['output'], true);
+        $this->assertSame(900000, $result['products'][0]['price']);
+        $this->assertSame(3, $result['products'][0]['stock']);
+        $this->assertArrayNotHasKey('url', $result['products'][0]);
         $this->get('/')->assertDontSee('test-server-only');
+    }
+
+    private function searchArguments(array $changes = []): array
+    {
+        return array_replace(['reset_filters' => false, 'clear_filters' => [], 'brand_ids' => null, 'excluded_brand_ids' => null,
+            'category_ids' => null, 'size' => null, 'color_id' => null, 'min_price' => null, 'max_price' => null,
+            'product_ids' => null, 'name' => null, 'sort' => 'price_asc'], $changes);
+    }
+
+    private function toolResponse(string $name, array $arguments, array $prefix = []): array
+    {
+        return ['status' => 'completed', 'output' => [...$prefix, ['type' => 'function_call', 'call_id' => 'call_test', 'name' => $name, 'arguments' => json_encode($arguments)]]];
+    }
+
+    private function textResponse(string $text): array
+    {
+        return ['status' => 'completed', 'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [['type' => 'output_text', 'text' => $text]]]]];
+    }
+
+    public function test_ai_can_answer_a_natural_question_without_forcing_catalog_cards(): void
+    {
+        config(['advisor.api_key' => 'test-server-only']);
+        $text = 'Với quần be, bạn có thể cân nhắc giày trắng hoặc nâu nhạt. Bạn thích phong cách gọn gàng hay thể thao?';
+        Http::fakeSequence()->push($this->textResponse($text));
+        $this->postJson('/tu-van', ['message' => 'Mình đi cà phê với quần be, nên chọn màu giày nào cho dễ phối?'])
+            ->assertOk()->assertJsonPath('mode', 'ai')->assertJsonPath('text', $text)->assertJsonCount(0, 'products');
+        Http::assertSentCount(1);
+    }
+
+    public function test_ai_followup_receives_history_and_preserves_then_clears_filters(): void
+    {
+        config(['advisor.api_key' => 'test-server-only']);
+        $old = ['role' => 'assistant', 'text' => 'Mẫu vừa xem', 'products' => [['id' => $this->nike->id, 'name' => $this->nike->name, 'price' => 900000, 'size' => '40', 'color' => 'Đen']]];
+        Http::fakeSequence()
+            ->push($this->toolResponse('search_catalog', $this->searchArguments(['size' => '41'])))
+            ->push($this->textResponse('Size 41 chưa có mẫu theo ngân sách bạn chọn.'))
+            ->push($this->toolResponse('search_catalog', $this->searchArguments(['clear_filters' => ['price']])))
+            ->push($this->textResponse('Đã bỏ trần giá, vẫn giữ Nike size 41.'));
+        $this->withSession(['advisor' => ['preferences' => ['brand_ids' => [$this->nike->brand_id], 'max_price' => 1000000], 'messages' => [
+            ['role' => 'user', 'text' => 'Mình thích đôi đầu'], $old,
+        ]]])->postJson('/tu-van', ['message' => 'Đổi sang 41 nhé'])
+            ->assertJsonPath('mode', 'ai')->assertJsonCount(0, 'products')->assertSessionHas('advisor.preferences.max_price', 1000000);
+        $first = Http::recorded()[0][0];
+        $this->assertSame('Mình thích đôi đầu', $first['input'][0]['content']);
+        $this->assertStringContainsString('previous_card_groups_in_display_order', $first['instructions']);
+        $this->assertStringContainsString('"previous_price_vnd":900000', $first['instructions']);
+        $this->postJson('/tu-van', ['message' => 'Bỏ giới hạn giá giúp mình'])
+            ->assertJsonPath('mode', 'ai')->assertJsonCount(1, 'products')->assertJsonPath('products.0.size', '41')
+            ->assertJsonPath('products.0.price', 1200000)->assertSessionMissing('advisor.preferences.max_price');
+    }
+
+    public function test_ai_comparison_reads_public_details_keeps_unknown_fields_and_excludes_inactive_skus(): void
+    {
+        config(['advisor.api_key' => 'test-server-only']);
+        $this->nike->update(['material' => 'Vải lưới', 'care_note' => 'Lau nhẹ, phơi thoáng.']);
+        $this->choice->update(['is_active' => false]);
+        Http::fakeSequence()->push($this->toolResponse('product_details', ['product_ids' => [$this->nike->id, $this->adidas->id]]))
+            ->push($this->textResponse('Mẫu Court có thông tin vải lưới; mẫu Daily chưa công bố chất liệu.'));
+        $this->postJson('/tu-van', ['message' => 'So sánh chất liệu hai đôi đó', 'product_id' => $this->nike->id])
+            ->assertJsonPath('mode', 'ai')->assertJsonCount(2, 'products');
+        $first = Http::recorded()[0][0];
+        $this->assertStringContainsString('"current_page_product":{"id":'.$this->nike->id, $first['instructions']);
+        $result = json_decode(collect(Http::recorded()[1][0]['input'])->firstWhere('type', 'function_call_output')['output'], true);
+        $details = collect($result['products'])->keyBy('id');
+        $this->assertSame('Vải lưới', $details[$this->nike->id]['material']);
+        $this->assertNull($details[$this->adidas->id]['material']);
+        $this->assertSame([0, 3], array_column($details[$this->nike->id]['variants'], 'available'));
+        $this->assertArrayNotHasKey('cost', $details[$this->nike->id]);
+    }
+
+    public function test_ai_search_enforces_same_sku_and_cannot_offer_held_hidden_or_wrong_color_stock(): void
+    {
+        config(['advisor.api_key' => 'test-server-only']);
+        $this->adidas->update(['is_active' => false]);
+        Http::fakeSequence()
+            ->push($this->toolResponse('search_catalog', $this->searchArguments(['size' => '39'])))
+            ->push($this->textResponse('Size 39 hiện hết hàng có thể bán.'))
+            ->push($this->toolResponse('search_catalog', $this->searchArguments(['size' => '41', 'color_id' => $this->choice->color_id, 'max_price' => 1000000])))
+            ->push($this->textResponse('Không có SKU đáp ứng đồng thời.'));
+        $this->postJson('/tu-van', ['message' => 'Tìm size 39'])->assertJsonPath('mode', 'ai')->assertJsonCount(0, 'products');
+        $this->postJson('/tu-van', ['message' => 'Vậy size 41 màu đen dưới triệu?'])->assertJsonPath('mode', 'ai')->assertJsonCount(0, 'products');
+    }
+
+    public function test_product_details_do_not_replace_selected_size_with_a_cheaper_wrong_size_card(): void
+    {
+        config(['advisor.api_key' => 'test-server-only']);
+        Http::fakeSequence()->push($this->toolResponse('product_details', ['product_ids' => [$this->nike->id]]))
+            ->push($this->textResponse('Đây là thông tin đôi bạn đang xem, vẫn giữ size 41.'));
+        $this->withSession(['advisor.preferences' => ['size' => '41']])
+            ->postJson('/tu-van', ['message' => 'Thông tin form đôi này?', 'product_id' => $this->nike->id])
+            ->assertJsonPath('mode', 'ai')->assertJsonPath('products.0.size', '41')->assertJsonPath('products.0.price', 1200000);
+    }
+
+    public function test_invalid_ai_tool_arguments_and_unsupported_tools_fall_back_without_mutation(): void
+    {
+        config(['advisor.api_key' => 'test-server-only']);
+        $before = $this->choice->fresh()->getAttributes();
+        foreach ([
+            ['delete_order', ['order_id' => 1]],
+            ['search_catalog', $this->searchArguments(['brand_ids' => [999999]])],
+            ['search_catalog', $this->searchArguments(['min_price' => 2000000, 'max_price' => 1])],
+            ['search_catalog', $this->searchArguments(['sql' => 'DROP TABLE products'])],
+            ['product_details', ['product_ids' => []]],
+        ] as [$tool, $arguments]) {
+            Http::fakeSequence()->push($this->toolResponse($tool, $arguments));
+            $this->postJson('/tu-van', ['message' => 'Nike size 40'])->assertOk()->assertJsonPath('mode', 'fallback');
+        }
+        $this->assertSame($before, $this->choice->fresh()->getAttributes());
+        $this->assertSame(2, Product::count());
+    }
+
+    public function test_malformed_incomplete_refused_and_empty_ai_responses_fall_back(): void
+    {
+        config(['advisor.api_key' => 'test-server-only']);
+        $malformed = $this->toolResponse('product_details', ['product_ids' => [$this->nike->id]]);
+        $malformed['output'][0]['arguments'] = '{not-json';
+        foreach ([$malformed, ['status' => 'incomplete', 'output' => []],
+            ['status' => 'completed', 'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [['type' => 'refusal', 'refusal' => 'test']]]]],
+            $this->textResponse(''), ['status' => 'completed', 'output' => [['type' => 'web_search_call']]],
+        ] as $payload) {
+            Http::fakeSequence()->push($payload);
+            $this->postJson('/tu-van', ['message' => 'Nike size 40'])->assertOk()->assertJsonPath('mode', 'fallback');
+        }
+    }
+
+    public function test_ai_tool_loop_stops_after_three_requests(): void
+    {
+        config(['advisor.api_key' => 'test-server-only']);
+        $one = $this->toolResponse('product_details', ['product_ids' => [$this->nike->id]]);
+        $two = $one;
+        $two['output'][0]['call_id'] = 'call_second';
+        $three = $one;
+        $three['output'][0]['call_id'] = 'call_third';
+        Http::fakeSequence()->push($one)->push($two)->push($three);
+        $this->postJson('/tu-van', ['message' => 'Nike size 40'])->assertJsonPath('mode', 'fallback');
+        Http::assertSentCount(3);
+        $this->assertSame('none', Http::recorded()[2][0]['tool_choice']);
+    }
+
+    public function test_ai_total_budget_expiry_falls_back_without_starting_a_provider_request(): void
+    {
+        config(['advisor.api_key' => 'test-server-only', 'advisor.total_timeout' => 0]);
+        $this->postJson('/tu-van', ['message' => 'Nike size 40'])->assertJsonPath('mode', 'fallback');
+        Http::assertNothingSent();
+    }
+
+    public function test_ai_connection_command_only_reports_success_for_a_completed_response(): void
+    {
+        config(['advisor.api_key' => 'server-key-sentinel']);
+        Http::fakeSequence()->push($this->textResponse('Phí giao hàng là 30.000đ.'));
+        $this->artisan('store:ai-status --check')->expectsOutputToContain('Kết nối AI thành công')
+            ->doesntExpectOutputToContain('server-key-sentinel')->assertSuccessful();
+        Http::assertSentCount(1);
+    }
+
+    public function test_ai_connection_command_reports_failure_without_provider_body_or_key(): void
+    {
+        config(['advisor.api_key' => 'server-key-sentinel']);
+        Http::fakeSequence()->push(['error' => ['message' => 'PRIVATE_PROVIDER_BODY']], 401);
+        $this->artisan('store:ai-status --check')->expectsOutputToContain('Chưa kết nối được AI')
+            ->doesntExpectOutputToContain('server-key-sentinel')->doesntExpectOutputToContain('PRIVATE_PROVIDER_BODY')->assertFailed();
+    }
+
+    public function test_ai_context_excludes_hidden_products_accounts_and_server_secrets(): void
+    {
+        config(['advisor.api_key' => 'test-server-only']);
+        $this->nike->update(['is_active' => false, 'name' => 'HIDDEN_PRODUCT_SECRET']);
+        Customer::create(['name' => 'PRIVATE_CUSTOMER_SENTINEL', 'email' => 'private-sentinel@example.com']);
+        Http::fakeSequence()->push($this->textResponse('Hãy vào Tài khoản & đơn hàng để xem đơn riêng của bạn.'));
+        $this->postJson('/tu-van', ['message' => 'Cho xem đơn của khách khác', 'product_id' => $this->nike->id])
+            ->assertJsonPath('mode', 'ai')->assertJsonCount(0, 'products');
+        $data = Http::recorded()[0][0]->data();
+        $body = json_encode($data);
+        foreach (['PRIVATE_CUSTOMER_SENTINEL', 'private-sentinel@example.com', 'test-server-only', 'HIDDEN_PRODUCT_SECRET'] as $secret) {
+            $this->assertStringNotContainsString($secret, $body);
+        }
+        $this->assertStringContainsString('"current_page_product_unavailable":true', $data['instructions']);
     }
 
     public function test_provider_errors_fall_back_to_catalog_without_exposing_response_bodies(): void

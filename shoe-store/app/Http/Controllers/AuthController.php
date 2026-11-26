@@ -18,19 +18,20 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $data = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
-        $key = mb_strtolower($data['email']).'|'.$request->ip();
+        $data['email'] = mb_strtolower(trim($data['email']));
+        $key = 'staff-login|'.$data['email'].'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($key, 5)) {
-            return back()->withErrors(['email' => 'Thử đăng nhập quá nhiều lần. Vui lòng thử lại sau '.RateLimiter::availableIn($key).' giây.'])->onlyInput('email');
+            return back()->withErrors(['email' => 'Bạn thử quá nhiều lần. Vui lòng thử lại sau một phút.'])->onlyInput('email');
         }
-        if (Auth::attempt($data + ['is_active' => true])) {
-            RateLimiter::clear($key);
-            $request->session()->regenerate();
+        if (! Auth::attempt($data + ['is_active' => true])) {
+            RateLimiter::hit($key, 60);
 
-            return redirect()->intended(route('dashboard'));
+            return back()->withErrors(['email' => 'Email hoặc mật khẩu chưa đúng.'])->onlyInput('email');
         }
-        RateLimiter::hit($key, 60);
+        RateLimiter::clear($key);
+        $request->session()->regenerate();
 
-        return back()->withErrors(['email' => 'Email hoặc mật khẩu không đúng, hoặc tài khoản đã bị khóa.'])->onlyInput('email');
+        return redirect()->intended(route('dashboard'));
     }
 
     public function logout(Request $request)

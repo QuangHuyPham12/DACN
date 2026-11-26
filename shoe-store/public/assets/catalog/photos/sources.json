@@ -1,0 +1,314 @@
+[
+    {
+        "name":  "Air Force Everyday",
+        "slug":  "air-force-everyday",
+        "images":  {
+                       "side":  {
+                                    "file":  "air-force-everyday-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "air-force-everyday-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Nike%20Air%20Force%20Everyday%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Court Vision Low",
+        "slug":  "court-vision-low",
+        "images":  {
+                       "side":  {
+                                    "file":  "court-vision-low-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "court-vision-low-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Nike%20Court%20Vision%20Low%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Air Max Motion",
+        "slug":  "air-max-motion",
+        "images":  {
+                       "side":  {
+                                    "file":  "air-max-motion-side.png"
+                                },
+                       "top":  {
+                                   "file":  "air-max-motion-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Nike%20Air%20Max%20Motion%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Revolution Runner",
+        "slug":  "revolution-runner",
+        "images":  {
+                       "side":  {
+                                    "file":  "revolution-runner-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "revolution-runner-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Nike%20Revolution%20Runner%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Stan Smith Classic",
+        "slug":  "stan-smith-classic",
+        "images":  {
+                       "side":  {
+                                    "file":  "stan-smith-classic-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "stan-smith-classic-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Adidas%20Stan%20Smith%20Classic%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Grand Court Base",
+        "slug":  "grand-court-base",
+        "images":  {
+                       "side":  {
+                                    "file":  "grand-court-base-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "grand-court-base-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Adidas%20Grand%20Court%20Base%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Runfalcon Daily",
+        "slug":  "runfalcon-daily",
+        "images":  {
+                       "side":  {
+                                    "file":  "runfalcon-daily-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "runfalcon-daily-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Adidas%20Runfalcon%20Daily%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Lite Racer Adapt",
+        "slug":  "lite-racer-adapt",
+        "images":  {
+                       "side":  {
+                                    "file":  "lite-racer-adapt-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "lite-racer-adapt-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Adidas%20Lite%20Racer%20Adapt%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "574 Heritage",
+        "slug":  "574-heritage",
+        "images":  {
+                       "side":  {
+                                    "file":  "574-heritage-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "574-heritage-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=New%20Balance%20574%20Heritage%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "327 Lifestyle",
+        "slug":  "327-lifestyle",
+        "images":  {
+                       "side":  {
+                                    "file":  "327-lifestyle-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "327-lifestyle-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=New%20Balance%20327%20Lifestyle%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Fresh Foam Arishi",
+        "slug":  "fresh-foam-arishi",
+        "images":  {
+                       "side":  {
+                                    "file":  "fresh-foam-arishi-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "fresh-foam-arishi-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=New%20Balance%20Fresh%20Foam%20Arishi%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "480 Court",
+        "slug":  "480-court",
+        "images":  {
+                       "side":  {
+                                    "file":  "480-court-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "480-court-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=New%20Balance%20480%20Court%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Chuck Taylor Low",
+        "slug":  "chuck-taylor-low",
+        "images":  {
+                       "side":  {
+                                    "file":  "chuck-taylor-low-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "chuck-taylor-low-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Converse%20Chuck%20Taylor%20Low%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Chuck 70 Canvas",
+        "slug":  "chuck-70-canvas",
+        "images":  {
+                       "side":  {
+                                    "file":  "chuck-70-canvas-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "chuck-70-canvas-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Converse%20Chuck%2070%20Canvas%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Star Player Classic",
+        "slug":  "star-player-classic",
+        "images":  {
+                       "side":  {
+                                    "file":  "star-player-classic-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "star-player-classic-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Converse%20Star%20Player%20Classic%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Run Star Motion",
+        "slug":  "run-star-motion",
+        "images":  {
+                       "side":  {
+                                    "file":  "run-star-motion-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "run-star-motion-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Converse%20Run%20Star%20Motion%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Old Skool Essential",
+        "slug":  "old-skool-essential",
+        "images":  {
+                       "side":  {
+                                    "file":  "old-skool-essential-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "old-skool-essential-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Vans%20Old%20Skool%20Essential%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Authentic Canvas",
+        "slug":  "authentic-canvas",
+        "images":  {
+                       "side":  {
+                                    "file":  "authentic-canvas-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "authentic-canvas-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Vans%20Authentic%20Canvas%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Slip On Classic",
+        "slug":  "slip-on-classic",
+        "images":  {
+                       "side":  {
+                                    "file":  "slip-on-classic-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "slip-on-classic-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Vans%20Slip%20On%20Classic%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Sk8 Low Daily",
+        "slug":  "sk8-low-daily",
+        "images":  {
+                       "side":  {
+                                    "file":  "sk8-low-daily-side.jpg"
+                                },
+                       "top":  {
+                                   "file":  "sk8-low-daily-top.jpg"
+                               }
+                   },
+        "source_page":  "https://commons.wikimedia.org/w/index.php?search=Vans%20Sk8%20Low%20Daily%26title%3DSpecial%3AMediaSearch%26type%3Dimage"
+    },
+    {
+        "name":  "Caven Court",
+        "slug":  "caven-court",
+        "images":  {
+                       "side":  {
+                                    "file":  "caven-court-side.png"
+                                },
+                       "top":  {
+                                   "file":  "caven-court-top.png"
+                               }
+                   },
+        "source_page":  "https://us.puma.com/us/en/pd/caven-2.0-mens-sneakers/392290"
+    },
+    {
+        "name":  "Smash Casual",
+        "slug":  "smash-casual",
+        "images":  {
+                       "side":  {
+                                    "file":  "smash-casual-side.png"
+                                },
+                       "top":  {
+                                   "file":  "smash-casual-top.png"
+                               }
+                   },
+        "source_page":  "https://us.puma.com/us/en/pd/smash-30-translucent-mens-sneakers/405402"
+    },
+    {
+        "name":  "RS Move Runner",
+        "slug":  "rs-move-runner",
+        "images":  {
+                       "side":  {
+                                    "file":  "rs-move-runner-side.png"
+                                },
+                       "top":  {
+                                   "file":  "rs-move-runner-top.png"
+                               }
+                   },
+        "source_page":  "https://us.puma.com/us/en/pd/rs-x-hyper-prep-fall-unisex-sneakers/405734"
+    },
+    {
+        "name":  "Suede Classic",
+        "slug":  "suede-classic",
+        "images":  {
+                       "side":  {
+                                    "file":  "suede-classic-side.png"
+                                },
+                       "top":  {
+                                   "file":  "suede-classic-top.png"
+                               }
+                   },
+        "source_page":  "https://us.puma.com/us/en/pd/suede-classic-xxi-sneakers/374915"
+    }
+]

@@ -37,6 +37,8 @@ Các bảng hạ tầng: migrations, password_reset_tokens, customer_password_re
 
 Migration 000004 còn bổ sung customer_email, payment_expires_at, expired_at trên đơn, auth_version trên tài khoản khách, sort_order trên ảnh và material/fit_note/care_note/size_note trên sản phẩm. Database có 34 bảng, trong đó 25 nghiệp vụ và 9 hạ tầng.
 
+Migration 000005 ngày 22/10/2026 bổ sung `products.is_demo` và `product_images.is_illustration`. Cờ này phân biệt thông số mô phỏng với ảnh cửa hàng. Không thêm bảng. Danh mục hiện có 5 loại, 6 hãng, 24 mẫu, 72 SKU và 48 ảnh chụp web có ghi nguồn. Bảng dữ liệu gốc `database/data/shoe_catalog.json` gán loại theo từng mẫu, không xoay vòng theo chỉ số. `store:catalog-sync` bổ sung demo cũ và sao lưu danh mục riêng; giữ nguyên nội dung tùy chỉnh, giá, kho và chứng từ.
+
 ## ERD
 
 ~~~mermaid
@@ -67,6 +69,14 @@ erDiagram
     PRODUCT_VARIANTS ||--o{ INVENTORY_ADJUSTMENTS : adjusts
     USERS ||--o{ INVENTORY_ADJUSTMENTS : performs
     USERS o|--o{ INVENTORY_MOVEMENTS : performs
+    CUSTOMER_ACCOUNTS ||--o{ PRODUCT_REVIEWS : writes
+    PRODUCTS ||--o{ PRODUCT_REVIEWS : receives
+    SALES_ORDERS ||--o{ PRODUCT_REVIEWS : proves_purchase
+    USERS o|--o{ PRODUCT_REVIEWS : moderates
+    SALES_ORDERS ||--o| SUPPORT_REQUESTS : receives
+    CUSTOMER_ACCOUNTS ||--o{ SUPPORT_REQUESTS : requests
+    USERS o|--o{ SUPPORT_REQUESTS : responds
+    SALES_ORDERS ||--o{ ORDER_MESSAGES : queues
 ~~~
 
 ## Trạng thái và công thức

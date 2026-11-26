@@ -1,0 +1,7 @@
+Use case: product-mockup
+Asset type: e-commerce shoe catalog
+Primary request: one photorealistic studio product image of a low-profile white leather court sneaker with subtle cream and light grey panels, inspired by a classic court silhouette.
+Scene/background: warm off-white seamless studio backdrop.
+Composition/framing: single shoe in a clean left-facing lateral side profile, centered, entire shoe visible, soft natural ground shadow.
+Lighting/mood: premium diffused studio lighting.
+Constraints: no logos, no brand marks, no text, no watermark, no people, no shoebox, no extra shoes.

@@ -116,7 +116,7 @@ class StoreService
 
         try {
             return $this->transaction(function () use ($data, $user, $channel, $account) {
-                if ($channel === 'online' && ! empty($data['checkout_token'])) {
+                if (! empty($data['checkout_token'])) {
                     $existing = SalesOrder::where('checkout_token', $data['checkout_token'])->first();
                     if ($existing) {
                         return $existing;
@@ -141,11 +141,23 @@ class StoreService
                     'payment_method' => $method, 'bank_snapshot' => $bank,
                     'customer_email' => $channel === 'online' ? ($account?->email ?? ($data['customer_email'] ?? null)) : null,
                     'payment_expires_at' => $method === 'bank_transfer' ? now()->addMinutes(config('store.qr_hold_minutes')) : null,
-                    'checkout_token' => $channel === 'online' ? ($data['checkout_token'] ?? null) : null,
+                    'checkout_token' => $data['checkout_token'] ?? null,
                     'tracking_token' => $channel === 'online' ? Str::random(48) : null]);
+                // Lock every SKU in one stable order before checking availability. This closes
+                // the gap between validation and reserving/creating an order under load.
+                $items = collect($data['items'])->sortBy('variant_id')->values();
+                $variants = ProductVariant::with(['product', 'size', 'color'])
+                    ->whereIn('id', $items->pluck('variant_id'))
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
                 $total = 0;
-                foreach ($data['items'] as $line) {
-                    $variant = ProductVariant::with(['product', 'size', 'color'])->findOrFail($line['variant_id']);
+                foreach ($items as $line) {
+                    $variant = $variants->get((int) $line['variant_id']);
+                    if (! $variant) {
+                        throw ValidationException::withMessages(['items' => 'Không tìm thấy SKU cần đặt hàng.']);
+                    }
                     if (! $variant->is_active || ! $variant->product->is_active || $variant->available_stock < (int) $line['quantity']) {
                         throw ValidationException::withMessages(['items' => 'Sản phẩm '.$variant->sku.' ngừng bán hoặc không đủ tồn kho.']);
                     }
@@ -180,7 +192,7 @@ class StoreService
         } catch (QueryException $exception) {
             // Concurrent submissions may both pass the initial token lookup. The unique
             // constraint selects the winner; return that committed order to the loser.
-            if ($channel === 'online' && ! empty($data['checkout_token'])) {
+            if (! empty($data['checkout_token'])) {
                 $existing = SalesOrder::where('checkout_token', $data['checkout_token'])->first();
                 if ($existing) {
                     return $existing;
@@ -205,6 +217,9 @@ class StoreService
             if ($order->channel === 'online' && $order->fulfillment_status !== 'delivered') {
                 throw ValidationException::withMessages(['order' => 'Cần xác nhận đã giao hàng trước khi hoàn tất đơn.']);
             }
+            if ($order->channel === 'online' && ! $order->stock_reserved) {
+                throw ValidationException::withMessages(['stock' => 'Đơn online không còn lượng hàng giữ chỗ hợp lệ để xuất kho.']);
+            }
             $payment = $order->payment;
             if ($order->channel === 'online' && $order->payment_method === 'bank_transfer' && ! $payment) {
                 throw ValidationException::withMessages(['payment' => 'Cần đối soát chuyển khoản trước khi hoàn tất đơn QR.']);
@@ -221,19 +236,22 @@ class StoreService
                 if (! $updated) {
                     throw ValidationException::withMessages(['items' => 'Không đủ tồn kho cho '.$item->sku.'. Vui lòng kiểm tra lại.']);
                 }
-                if ($order->stock_reserved) {
-                    ProductVariant::whereKey($variant->id)->decrement('reserved_stock', $item->quantity);
-                }
                 InventoryMovement::create(['product_variant_id' => $variant->id, 'user_id' => $user->id,
                     'kind' => 'sale', 'quantity' => -$item->quantity, 'balance_after' => $variant->stock - $item->quantity,
                     'reference_type' => 'sale', 'reference_id' => $order->id]);
                 $total += $item->quantity * $item->unit_price;
             }
+            if ($order->stock_reserved) {
+                $this->releaseReservedStock($order);
+            }
             $total = $total - $order->discount + $order->shipping_fee;
             if (! $payment) {
-                Payment::create(['sales_order_id' => $order->id, 'method' => $method, 'amount' => $total, 'paid_at' => now(), 'verified_by' => $user->id]);
+                $payment = Payment::create(['sales_order_id' => $order->id, 'method' => $method, 'amount' => $total, 'paid_at' => now(), 'verified_by' => $user->id]);
             }
-            $order->update(['status' => 'completed', 'stock_reserved' => false, 'total' => $total, 'completed_at' => now(), 'user_id' => $user->id]);
+            $order->update(['status' => 'completed', 'stock_reserved' => false, 'total' => $total,
+                // POS chooses its actual receipt method on completion; online orders retain COD/QR intent.
+                'payment_method' => $order->channel === 'pos' ? ($payment->method === 'bank_transfer' ? 'bank_transfer' : 'cod') : $order->payment_method,
+                'completed_at' => now(), 'user_id' => $user->id]);
             $order->events()->create(['user_id' => $user->id, 'status' => 'completed', 'description' => 'Đã nhận đủ tiền, xuất kho và hoàn tất đơn hàng.']);
 
             return $order;
@@ -260,14 +278,9 @@ class StoreService
                 throw ValidationException::withMessages(['order' => 'Đơn đang giao hoặc đã giao không thể hủy trực tiếp.']);
             }
             if ($order->stock_reserved) {
-                foreach ($order->items()->orderBy('product_variant_id')->get() as $item) {
-                    $variant = ProductVariant::lockForUpdate()->findOrFail($item->product_variant_id);
-                    $variant->decrement('reserved_stock', $item->quantity);
-                }
+                $this->releaseReservedStock($order);
             }
-            if ($order->coupon_id) {
-                Coupon::whereKey($order->coupon_id)->where('used_count', '>', 0)->decrement('used_count');
-            }
+            $this->releaseCouponUsage($order);
             $order->update(['status' => 'cancelled', 'stock_reserved' => false]);
             $order->events()->create(['status' => 'cancelled', 'description' => 'Đã hủy đơn và giải phóng phần hàng giữ chỗ.'.($order->payment ? ' Cửa hàng cần hoàn lại toàn bộ tiền đã thu.' : '')]);
         }, 3);
@@ -297,13 +310,8 @@ class StoreService
             $order->fulfillment_status = $status;
             $order->user_id ??= $user->id;
             if ($status === 'returned_to_store') {
-                foreach ($order->items()->orderBy('product_variant_id')->get() as $item) {
-                    $variant = ProductVariant::lockForUpdate()->findOrFail($item->product_variant_id);
-                    $variant->decrement('reserved_stock', $item->quantity);
-                }
-                if ($order->coupon_id) {
-                    Coupon::whereKey($order->coupon_id)->where('used_count', '>', 0)->decrement('used_count');
-                }
+                $this->releaseReservedStock($order);
+                $this->releaseCouponUsage($order);
                 $order->stock_reserved = false;
                 $order->status = 'cancelled';
             }
@@ -323,6 +331,26 @@ class StoreService
                 throw ValidationException::withMessages(['stock' => 'Không đủ hàng có thể bán cho '.$item->sku.'.']);
             }
             $variant->increment('reserved_stock', $item->quantity);
+        }
+    }
+
+    private function releaseReservedStock(SalesOrder $order): void
+    {
+        foreach ($order->items()->orderBy('product_variant_id')->get() as $item) {
+            // The condition prevents a malformed or repeated release from making reserved stock negative.
+            $released = ProductVariant::whereKey($item->product_variant_id)
+                ->where('reserved_stock', '>=', $item->quantity)
+                ->decrement('reserved_stock', $item->quantity);
+            if (! $released) {
+                throw ValidationException::withMessages(['stock' => 'Không thể giải phóng lượng hàng giữ chỗ cho '.$item->sku.'.']);
+            }
+        }
+    }
+
+    private function releaseCouponUsage(SalesOrder $order): void
+    {
+        if ($order->coupon_id) {
+            Coupon::whereKey($order->coupon_id)->where('used_count', '>', 0)->decrement('used_count');
         }
     }
 
@@ -349,26 +377,35 @@ class StoreService
         $this->expireUnpaidQr($sale->id);
         $reference = strtoupper(trim($reference));
         Validator::make(['amount' => $amount, 'reference' => $reference], ['amount' => 'required|integer|min:1', 'reference' => 'required|string|min:4|max:100|regex:/^[A-Za-z0-9._\/-]+$/'])->validate();
-        $this->paymentTransaction(function () use ($sale, $user, $amount, $reference) {
-            $order = SalesOrder::lockForUpdate()->findOrFail($sale->id);
-            if ($order->channel !== 'online' || $order->payment_method !== 'bank_transfer') {
-                throw ValidationException::withMessages(['payment' => 'Chỉ đối soát chuyển khoản cho đơn QR.']);
-            }
-            if ($order->payment) {
-                if ($order->payment->bank_reference === $reference && $order->payment->amount === $amount) {
-                    return;
+        try {
+            $this->paymentTransaction(function () use ($sale, $user, $amount, $reference) {
+                $order = SalesOrder::lockForUpdate()->findOrFail($sale->id);
+                if ($order->channel !== 'online' || $order->payment_method !== 'bank_transfer') {
+                    throw ValidationException::withMessages(['payment' => 'Chỉ đối soát chuyển khoản cho đơn QR.']);
                 }
-                throw ValidationException::withMessages(['payment' => 'Đơn đã được xác nhận thu tiền.']);
+                if ($order->payment) {
+                    if ($order->payment->bank_reference === $reference && $order->payment->amount === $amount) {
+                        return;
+                    }
+                    throw ValidationException::withMessages(['payment' => 'Đơn đã được xác nhận thu tiền.']);
+                }
+                if (! in_array($order->status, ['pending', 'cancelled'], true) || ($order->status === 'pending' && ! $order->stock_reserved)) {
+                    throw ValidationException::withMessages(['payment' => 'Đơn đang xử lý phải còn giữ hàng. Tiền nhận muộn của đơn hủy cần được ghi nhận để hoàn lại.']);
+                }
+                if ($amount !== $order->total || Payment::where('bank_reference', $reference)->exists()) {
+                    throw ValidationException::withMessages(['payment' => 'Số tiền phải khớp tổng đơn và mã giao dịch chưa được dùng cho đơn khác.']);
+                }
+                Payment::create(['sales_order_id' => $order->id, 'method' => 'bank_transfer', 'amount' => $order->total, 'paid_at' => now(), 'bank_reference' => $reference, 'verified_by' => $user->id]);
+                $order->events()->create(['user_id' => $user->id, 'status' => 'paid', 'description' => 'Cửa hàng đã đối soát nhận đủ tiền chuyển khoản.'.($order->status === 'cancelled' ? ' Đơn đã hủy, chờ hoàn toàn bộ tiền.' : '')]);
+            });
+        } catch (QueryException $exception) {
+            // The unique index is the final guard when two staff members reconcile the same bank reference concurrently.
+            if (Payment::where('bank_reference', $reference)->exists()) {
+                throw ValidationException::withMessages(['payment' => 'Mã giao dịch ngân hàng đã được dùng cho đơn khác.']);
             }
-            if (! in_array($order->status, ['pending', 'cancelled'], true) || ($order->status === 'pending' && ! $order->stock_reserved)) {
-                throw ValidationException::withMessages(['payment' => 'Đơn đang xử lý phải còn giữ hàng. Tiền nhận muộn của đơn hủy cần được ghi nhận để hoàn lại.']);
-            }
-            if ($amount !== $order->total || Payment::where('bank_reference', $reference)->exists()) {
-                throw ValidationException::withMessages(['payment' => 'Số tiền phải khớp tổng đơn và mã giao dịch chưa được dùng cho đơn khác.']);
-            }
-            Payment::create(['sales_order_id' => $order->id, 'method' => 'bank_transfer', 'amount' => $order->total, 'paid_at' => now(), 'bank_reference' => $reference, 'verified_by' => $user->id]);
-            $order->events()->create(['user_id' => $user->id, 'status' => 'paid', 'description' => 'Cửa hàng đã đối soát nhận đủ tiền chuyển khoản.'.($order->status === 'cancelled' ? ' Đơn đã hủy, chờ hoàn toàn bộ tiền.' : '')]);
-        });
+
+            throw $exception;
+        }
     }
 
     public function expireUnpaidQr(int $id): bool

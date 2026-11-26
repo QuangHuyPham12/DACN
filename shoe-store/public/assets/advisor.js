@@ -13,7 +13,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const mode = root.querySelector('[data-advisor-mode]');
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
   const initialSuggestions = ['Nike size 40 dưới 1 triệu', 'Giày đi học màu trắng', 'Hướng dẫn chọn size'];
-  const greeting = { role: 'assistant', text: 'Chào bạn, tôi là SOLE Assistant ✦\nBạn đang tìm giày hãng nào, đi size bao nhiêu và có ngân sách khoảng bao nhiêu? Tôi sẽ tìm những lựa chọn đang còn hàng.', suggestions: initialSuggestions };
+  const greeting = { role: 'assistant', text: root.dataset.aiEnabled === 'true'
+    ? 'Chào bạn, tôi là SOLE Assistant ✦\nBạn muốn tìm giày, so sánh vài mẫu hay cần tư vấn chọn size, phối đồ và chăm sóc giày? Hãy kể điều bạn đang băn khoăn nhé.'
+    : 'Chào bạn, tôi là SOLE Assistant ✦\nTôi có thể tra giày theo hãng, size, màu và ngân sách, cùng hướng dẫn mua hàng. Bạn đang tìm đôi giày như thế nào?', suggestions: initialSuggestions };
   let initialized = false;
   let busy = false;
   let lastOpener = toggle;
@@ -88,7 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const request = async (method, body) => {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 25000);
+    const timeout = setTimeout(() => controller.abort(), 40000);
     try {
       const response = await fetch(root.dataset.endpoint, {
         method, signal: controller.signal, credentials: 'same-origin',
@@ -129,7 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const text = input.value.trim();
     if (busy || !initialized || !text) return;
     setBusy(true);
-    status.textContent = 'Đang tìm lựa chọn cho bạn…';
+    status.textContent = 'Đang xem câu hỏi và tra thông tin cần thiết…';
     try {
       const answer = await request('POST', { message: text, ...(root.dataset.productId ? { product_id: Number(root.dataset.productId) } : {}) });
       addMessage({ role: 'user', text });

@@ -201,6 +201,20 @@ class ExtendedStoreFlowTest extends TestCase
         $this->assertSame(9, $this->variant->fresh()->stock);
     }
 
+    public function test_cancellation_does_not_mark_an_order_cancelled_if_its_hold_is_inconsistent(): void
+    {
+        $order = $this->sale('online');
+        $this->service->advanceDelivery($order, $this->staff, 'confirmed');
+        $this->variant->forceFill(['reserved_stock' => 0])->save();
+
+        $this->fails(fn () => $this->service->cancelSale($order));
+
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertTrue((bool) $order->fresh()->stock_reserved);
+        $this->assertSame(0, $this->variant->fresh()->reserved_stock);
+        $this->assertSame(10, $this->variant->fresh()->stock);
+    }
+
     public function test_online_delivery_requires_sequential_steps_and_collects_cod_only_after_delivery(): void
     {
         $order = $this->sale('online');
@@ -218,6 +232,24 @@ class ExtendedStoreFlowTest extends TestCase
         $this->assertSame(1, Payment::count());
         $this->assertSame('SHIP-123', $order->fresh()->tracking_number);
         $this->get(route('shop.order', $order->tracking_token))->assertOk()->assertSee('Đã giao hàng');
+    }
+
+    public function test_online_completion_requires_a_valid_stock_reservation(): void
+    {
+        $order = $this->sale('online');
+        foreach (['confirmed', 'packing', 'shipping', 'delivered'] as $step) {
+            $this->service->advanceDelivery($order, $this->staff, $step);
+        }
+        $order->update(['stock_reserved' => false]);
+        $this->variant->forceFill(['reserved_stock' => 0])->save();
+
+        $this->fails(fn () => $this->service->completeSale($order, $this->staff, 'cash'));
+
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertSame(10, $this->variant->fresh()->stock);
+        $this->assertSame(0, $this->variant->fresh()->reserved_stock);
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertSame(0, InventoryMovement::where('kind', 'sale')->count());
     }
 
     public function test_inventory_adjustment_is_idempotent_audited_and_cannot_consume_reserved_stock(): void

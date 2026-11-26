@@ -2,7 +2,7 @@
 
 Đề tài: **Xây dựng website quản lý cửa hàng bán giày bằng PHP, JavaScript và MySQL**.
 
-Báo cáo Word/PDF, slide và mã tạo tài liệu nằm trong [hồ sơ bảo vệ](defense/README.md). Bản kiểm thử hiện đạt 81 ca / 779 assertions trên SQLite và MySQL.
+Báo cáo Word/PDF, slide và mã tạo tài liệu nằm trong [hồ sơ bảo vệ](defense/README.md). Bản kiểm thử hiện đạt 111 ca / 1269 assertions trên SQLite và MySQL.
 
 ## Các chức năng khách hàng mới
 
@@ -86,3 +86,9 @@ Trước khi xử lý đơn, có thể trình bày SOLE Assistant: hỏi “Nike
 ## Luồng QR và vị trí giao hàng
 
 Điền ngân hàng của mình theo [PAYMENT_DELIVERY.md](PAYMENT_DELIVERY.md). Tạo đơn mới chọn QR, xem số tiền/nội dung và việc giữ hàng ngay khi tạo. Bấm báo đã chuyển chưa có payment. Trong môi trường thử, dùng test tự động để giả lập đã nhận tiền; khi vận hành chỉ xác nhận theo sao kê thật. Cập nhật đơn vị/mã vận đơn/vị trí trên admin, mở trang theo dõi khách để thấy thay đổi. Đơn DH000033 là demo đang giao với vị trí/mã giả, không có vận chuyển thật.
+
+## Phần trình bày bổ sung ngày 22/10/2026
+
+Mở Court Vision Low để thấy phân loại Sneaker, Chuck 70 Canvas thuộc casual và Run Star Motion thuộc thời trang. Đổi hai góc ảnh chụp web; nguồn và ghi chú quyền sử dụng nằm trong `public/assets/catalog/SOURCES.md`. Không giới thiệu size 38/42/43 như đang có hàng vì chưa có SKU tương ứng. Có 24 mẫu, 72 SKU và 48 ảnh.
+
+Chạy `php artisan store:services-status` khi cần trình bày trạng thái cấu hình, không mở .env lên máy chiếu. Máy hiện chưa có khóa AI, ngân hàng hoặc SMTP; chat tra theo quy tắc, thanh toán COD, email preview. Nếu có cấu hình sau này, làm theo [SERVICES_SETUP.md](SERVICES_SETUP.md) và kiểm tra kết nối thực trước buổi bảo vệ. Lợi nhuận theo giá vốn, trả từng dòng và API vận chuyển ở hướng phát triển. Dùng báo cáo V3 và slide V3 trong docs/defense.

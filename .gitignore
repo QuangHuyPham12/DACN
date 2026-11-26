@@ -1,0 +1,3 @@
+# Local development tools and generated report artifacts
+/.tools/
+/report/work/

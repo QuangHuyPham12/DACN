@@ -27,6 +27,19 @@ document.addEventListener('DOMContentLoaded', () => {
       pendingSubmitter = null;
     });
   }
+  document.querySelectorAll('form[data-submit-once], form[action$="/dat-hang"], form[action$="/gio-hang"], form[action*="/bao-chuyen-khoan"], form[action*="/ho-tro"]').forEach(form => form.addEventListener('submit', event => {
+    if (form.dataset.submitting === 'true') {
+      event.preventDefault();
+      return;
+    }
+    form.dataset.submitting = 'true';
+    form.setAttribute('aria-busy', 'true');
+    const submitter = event.submitter || form.querySelector('button[type="submit"], button:not([type]), input[type="submit"]');
+    form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]').forEach(button => { button.disabled = true; });
+    const label = form.dataset.loadingLabel || (form.action.endsWith('/dat-hang') ? 'Đang tạo đơn...' : form.action.endsWith('/gio-hang') ? 'Đang thêm vào giỏ...' : form.action.includes('/ho-tro') ? 'Đang gửi yêu cầu...' : 'Đang gửi thông báo...');
+    if (submitter instanceof HTMLInputElement) submitter.value = label;
+    else if (submitter) submitter.textContent = label;
+  }));
   const lines = document.querySelector('[data-lines]');
   const template = document.querySelector('#line-template');
   if (lines && template) {

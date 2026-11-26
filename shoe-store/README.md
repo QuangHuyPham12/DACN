@@ -38,7 +38,7 @@ Dữ liệu nền: 24 mẫu giày, 72 biến thể, 6 thương hiệu, 4 loại 
 
 Đã thêm hết hạn QR tự động, khôi phục mật khẩu và thu hồi phiên cũ, email xác nhận có hàng đợi, đánh giá sau mua có kiểm duyệt, yêu cầu đổi/trả và thư viện tối đa 8 ảnh. Chạy `start.ps1` để bật cả website và tác vụ nền. Email hiện ở chế độ log, cần SMTP để gửi thật. Xem [CUSTOMER_EXPERIENCE.md](docs/CUSTOMER_EXPERIENCE.md).
 
-Báo cáo Word/PDF 13 trang và slide bảo vệ 12 trang nằm trong [hồ sơ bảo vệ](docs/defense/README.md).
+Báo cáo Word/PDF V3 gồm 15 trang và slide bảo vệ V3 gồm 14 trang nằm trong [hồ sơ bảo vệ](docs/defense/README.md).
 
 ## Chức năng
 
@@ -53,7 +53,7 @@ Báo cáo Word/PDF 13 trang và slide bảo vệ 12 trang nằm trong [hồ sơ 
 - Đăng ký/đăng nhập/đăng xuất, sửa thông tin nhận hàng, đổi mật khẩu, lịch sử đơn riêng.
 - Yêu thích sản phẩm; tự hủy đơn của mình trước khi cửa hàng xác nhận.
 - Trang thương hiệu riêng, số mẫu và giá khởi điểm theo từng hãng; trang sản phẩm riêng với lọc màu và khoảng giá nhanh. Giá hiển thị/sắp xếp dựa trên SKU khớp bộ lọc.
-- SOLE Assistant: chat tra cứu giày theo hãng, size, màu và ngân sách; ghi nhớ tiêu chí hỏi tiếp, thẻ mua đúng SKU, tư vấn giao hàng/ưu đãi/size/đổi trả. Bản hiện tại chạy không cần API và ghi rõ chưa kết nối AI. Đã có kết nối OpenAI tùy chọn phía server; xem [cấu hình và phạm vi chatbot](docs/ADVISOR.md).
+- SOLE Assistant: AI hội thoại OpenAI Responses API tự hiểu câu hỏi và gọi công cụ tra cứu/so sánh giày từ MySQL, giữ ngữ cảnh và bộ lọc hỏi tiếp; thẻ mua đúng SKU do PHP tạo. Có tư vấn phối đồ, chăm sóc, size và chính sách. Cần tự điền API key để bật AI; chưa có khóa hoặc API lỗi sẽ dùng tư vấn danh mục và ghi nhãn rõ. Có lệnh `store:ai-status` và `store:ai-status --check`; xem [cấu hình và phạm vi chatbot](docs/ADVISOR.md).
 
 ### Nhân viên và quản trị
 
@@ -106,7 +106,7 @@ php artisan key:generate
 Tạo một database trống `sole_store`, charset `utf8mb4`. Điền DB_HOST/PORT/DATABASE/USERNAME/PASSWORD của máy đó vào `.env`, giữ nguyên APP_KEY nếu đã có dữ liệu mã hóa. Chọn **một** cách:
 
 1. `php artisan config:clear` rồi `php artisan migrate --seed`.
-2. Import `database/sql/sole_store_demo.sql` trong phpMyAdmin/MySQL, rồi `php artisan config:clear`. Đã có dữ liệu và lịch sử migration; không cần seed lại.
+2. Import `database/sql/sole_store_demo.sql` trong phpMyAdmin/MySQL, rồi chạy `php artisan migrate --force` để áp dụng migration mới và `php artisan config:clear`. Đã có dữ liệu và lịch sử migration; không cần seed lại.
 3. Import `database/sql/sole_store_schema.sql`, rồi `php artisan db:seed` nếu cần demo.
 
 Sau đó `php artisan serve`. Không import hai file vào cùng database; file SQL không tự xóa hay tạo database. Hai file đã được kiểm tra import trên MySQL 8.0.46. Không sao chép trực tiếp datadir của MySQL giữa các máy; dùng SQL export/import.
@@ -115,7 +115,9 @@ SQLite chỉ dành cho thử nghiệm độc lập: dùng `.env.sqlite.example`,
 
 ## Kiểm thử
 
-Kết quả bàn giao: **81 ca kiểm thử, 779 assertions đạt trên cả SQLite và MySQL 8.0.46**; đã kiểm tra import hai bản SQL, đối chiếu dữ liệu và luồng đặt/giao/trả hàng trên trình duyệt. Phần khách hàng/chat được kiểm tra thêm ở chiều rộng 390px; kết nối OpenAI được kiểm thử giả lập, chưa gọi dịch vụ bằng API key thật.
+Kết quả xác minh ngày 20/11/2026: **111 ca kiểm thử, 1269 assertions đạt trên cả SQLite và MySQL 8.0.46**. Hai bản SQL, dữ liệu và luồng đặt/giao/trả hàng đã được kiểm tra ở lần bàn giao trước. Phần khách hàng/chat có kiểm tra responsive trên trình duyệt; kết nối và vòng gọi công cụ OpenAI được kiểm thử giả lập, chưa gọi dịch vụ bằng API key thật. Xem [hướng dẫn bật và kiểm tra AI](docs/ADVISOR.md).
+
+Khi đưa repository lên GitHub, workflow `.github/workflows/quality.yml` tự chạy Pint, kiểm tra cú pháp JavaScript và toàn bộ test SQLite cho mỗi push hoặc pull request. MySQL không chạy trên CI để không cần công khai thông tin database; chạy bộ MySQL cục bộ trước khi nộp theo các lệnh bên dưới.
 
 ~~~powershell
 php artisan test
@@ -159,3 +161,7 @@ Sao lưu bằng MySQL dump hoặc Export phpMyAdmin, đồng thời sao lưu `st
 Phạm vi: một cửa hàng, một kho; trả toàn bộ đơn, chưa trả từng dòng; chưa có giá vốn/lợi nhuận, webhook tự xác nhận ngân hàng/cổng thanh toán, API hãng vận chuyển, SMS, trả từng dòng hoặc giá vốn đầy đủ. Mã vận đơn và các giao dịch thu/hoàn tiền được nhân viên ghi nhận. Bảng size là tham khảo, cần đối chiếu mẫu thực tế.
 
 Để đưa lên Internet: dùng web server trỏ vào `public`, HTTPS, APP_ENV=production, APP_DEBUG=false, cấu hình cookie an toàn, tài khoản database riêng, mật khẩu thật và backup. Thay ảnh minh họa, nội dung liên hệ/chính sách bằng thông tin cửa hàng đã xác nhận. `artisan serve` và tài khoản demo phục vụ phát triển/đồ án.
+
+## Danh mục và cấu hình dịch vụ ngày 22/10/2026
+
+Đã sửa phân loại theo từng mẫu: 24 sản phẩm, 5 loại, 6 hãng, 72 SKU; có mô tả riêng, 4 trường thông số, 48 ảnh vẽ minh họa và 6 ảnh stock tham khảo có ghi nguồn. Thông số và ảnh DEMO/tham khảo chưa được hãng xác nhận. Giá và chứng từ được giữ nguyên. Chạy `php artisan store:catalog-sync` sau khi import SQL để khôi phục ảnh đi kèm; lệnh không reset dữ liệu. Xem [hướng dẫn bật AI, QR, email](docs/SERVICES_SETUP.md) và `php artisan store:services-status`. Chưa có cấu hình thật nên hiện dùng tra cứu danh mục, COD và email preview.

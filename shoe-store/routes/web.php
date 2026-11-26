@@ -45,7 +45,7 @@ Route::delete('/tu-van', [AdvisorController::class, 'clear'])->middleware('throt
 Route::get('/san-pham/{product}', [ShopController::class, 'show'])->name('shop.product');
 Route::get('/hinh-anh/{filename}', [ShopController::class, 'media'])->name('media');
 Route::get('/gio-hang', [ShopController::class, 'cart'])->name('shop.cart');
-Route::post('/gio-hang/uu-dai', [ShopController::class, 'coupon'])->name('shop.coupon');
+Route::post('/gio-hang/uu-dai', [ShopController::class, 'coupon'])->middleware('throttle:20,1')->name('shop.coupon');
 Route::get('/huong-dan', [ShopController::class, 'guide'])->name('shop.guide');
 Route::get('/tai-khoan/dang-nhap', [CustomerAccountController::class, 'form'])->name('account.login');
 Route::post('/tai-khoan/dang-nhap', [CustomerAccountController::class, 'login'])->middleware('throttle:15,1')->name('account.login.submit');
@@ -60,8 +60,8 @@ Route::prefix('tai-khoan')->middleware('customer')->group(function () {
     Route::delete('/yeu-thich/{product}', [CustomerAccountController::class, 'removeWishlist'])->name('account.wishlist.remove');
     Route::post('/don-hang/{order}/huy', [CustomerAccountController::class, 'cancel'])->name('account.cancel');
 });
-Route::post('/gio-hang', [ShopController::class, 'add'])->name('shop.cart.add');
-Route::patch('/gio-hang/{variant}', [ShopController::class, 'update'])->name('shop.cart.update');
+Route::post('/gio-hang', [ShopController::class, 'add'])->middleware('throttle:30,1')->name('shop.cart.add');
+Route::patch('/gio-hang/{variant}', [ShopController::class, 'update'])->middleware('throttle:30,1')->name('shop.cart.update');
 Route::post('/dat-hang', [ShopController::class, 'checkout'])->middleware('throttle:20,1')->name('shop.checkout');
 Route::get('/don-hang/{token}', [ShopController::class, 'order'])->name('shop.order');
 Route::get('/don-hang/{token}/thanh-toan', [ShopController::class, 'payment'])->name('shop.payment');

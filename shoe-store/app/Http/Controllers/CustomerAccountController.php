@@ -17,6 +17,9 @@ class CustomerAccountController extends Controller
 {
     public function form(Request $request)
     {
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
         if (Auth::guard('customer')->check()) {
             return redirect()->route('account.index');
         }
@@ -44,7 +47,7 @@ class CustomerAccountController extends Controller
     {
         $data = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
         $data['email'] = mb_strtolower(trim($data['email']));
-        $key = 'customer|'.$data['email'].'|'.$request->ip();
+        $key = 'login|'.$data['email'].'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($key, 5)) {
             return back()->withErrors(['email' => 'Bạn thử quá nhiều lần. Vui lòng thử lại sau một phút.'])->onlyInput('email');
         }

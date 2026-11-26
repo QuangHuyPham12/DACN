@@ -14,6 +14,7 @@ use App\Models\Size;
 use App\Models\User;
 use App\Services\BankTransfer;
 use App\Services\StoreService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -148,6 +149,21 @@ class QrPaymentTest extends TestCase
         $other = $this->sale();
         $this->post(route('orders.transfer.verify', $other), ['amount' => $other->total, 'reference' => ' bank-001 '])->assertSessionHasErrors('payment');
         $this->assertDatabaseCount('payments', 1);
+    }
+
+    public function test_database_enforces_bank_reference_uniqueness_for_concurrent_reconciliation(): void
+    {
+        $order = $this->sale();
+        $this->service->verifyTransfer($order, $this->staff, $order->total, 'RACE-001');
+        $other = $this->sale();
+
+        try {
+            Payment::create(['sales_order_id' => $other->id, 'method' => 'bank_transfer', 'amount' => $other->total,
+                'paid_at' => now(), 'bank_reference' => 'RACE-001', 'verified_by' => $this->staff->id]);
+            $this->fail('The database must reject a reused bank reference.');
+        } catch (QueryException) {
+            $this->assertDatabaseCount('payments', 1);
+        }
     }
 
     public function test_qr_order_needs_payment_before_shipping_and_completes_without_double_receipt(): void

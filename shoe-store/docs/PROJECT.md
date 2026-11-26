@@ -52,9 +52,9 @@ PHP 8.3 và Laravel 12 xử lý phía máy chủ. Blade sinh HTML; CSS/JavaScrip
 
 StoreService tập trung nhập hàng, tạo/hoàn tất/hủy đơn, tiến trình giao, điều chỉnh và trả hàng. Controller kiểm tra yêu cầu và quyền trước khi gọi service. Ràng buộc unique/FK bổ sung lớp bảo vệ trong database.
 
-ShoeAdvisor xử lý tư vấn công khai: tách tiêu chí tiếng Việt, truy vấn SKU còn có thể bán, giữ trạng thái hội thoại trong session và trả thẻ sản phẩm đúng lựa chọn. Chế độ mặc định dùng quy tắc/danh mục; kết nối OpenAI Responses là tùy chọn và chưa bật khi chưa có API key. Chat không thực hiện giao dịch hoặc đọc dữ liệu riêng. Chi tiết tại [ADVISOR.md](ADVISOR.md).
+ShoeAdvisor điều phối hai chế độ. Có khóa, ConversationalShoeAdvisor dùng OpenAI Responses để hiểu hội thoại và gọi hai công cụ chỉ đọc trong AdvisorCatalog: search_catalog và product_details. Không có khóa hoặc API lỗi thì dùng tra cứu theo quy tắc có nhãn rõ. PHP kiểm tra tiêu chí và truy vấn giá, size, màu, tồn trên cùng SKU; session giữ tối đa 12 mục lịch sử. Chat không thực hiện giao dịch hoặc đọc dữ liệu riêng. Chi tiết tại [ADVISOR.md](ADVISOR.md).
 
-Chi tiết 22 bảng và ERD: [DATABASE.md](DATABASE.md).
+Chi tiết 25 bảng nghiệp vụ và 9 bảng hạ tầng (34 bảng) cùng ERD: [DATABASE.md](DATABASE.md).
 
 ### Các use case chính
 
@@ -111,3 +111,7 @@ Chưa tích hợp cổng thanh toán/ngân hàng, API vận chuyển, SMS, giá 
 Tài liệu này là hồ sơ kỹ thuật của phần mềm. Khi đưa vào báo cáo theo mẫu trường, bổ sung bìa, xác nhận giảng viên, mục lục và các biểu mẫu do môn học yêu cầu; không tự điền nhận xét hoặc điểm số.
 
 **UC09 — QR và hoàn đơn hủy:** BankTransfer tạo payload từ snapshot ngân hàng và tổng tiền server. Khách báo đã chuyển; nhân viên đối soát số tiền/mã ngân hàng. Đơn hủy giữ chứng từ thu và chờ quản trị xác nhận hoàn thực tế. Báo cáo tách dòng tiền khỏi doanh thu hoàn tất. Chi tiết tại [PAYMENT_DELIVERY.md](PAYMENT_DELIVERY.md).
+
+## Danh mục đã hoàn thiện
+
+24 mẫu được gán cụ thể vào 5 loại; có 48 ảnh chụp web có ghi nguồn, mô tả riêng và thông số mô phỏng có nhãn. `products.is_demo` và `product_images.is_illustration` ghi nguồn dữ liệu; ảnh không thay cho xác nhận SKU hay màu đang bán. Không giả lập tồn cho size chưa nhập. Bật các dịch vụ thật theo [SERVICES_SETUP.md](SERVICES_SETUP.md); giá vốn/lợi nhuận, trả từng dòng và kết nối vận chuyển ở hướng phát triển.

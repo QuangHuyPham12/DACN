@@ -6,9 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
-    protected $fillable = ['name', 'category_id', 'brand_id', 'description', 'is_active', 'material', 'fit_note', 'care_note', 'size_note'];
+    protected $fillable = ['name', 'category_id', 'brand_id', 'description', 'is_active', 'material', 'fit_note', 'care_note', 'size_note', 'is_demo'];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'is_demo' => 'boolean'];
 
     public function category()
     {

@@ -40,7 +40,7 @@ StoreFlowTest, ExtendedStoreFlowTest, DemoDataTest, CustomerShoppingTest và QrP
 - Bộ lọc size/giá/tồn áp vào cùng một SKU, khoảng giá tùy chọn hợp lệ.
 - Cài mới dữ liệu demo đủ 24 mẫu/72 SKU, sổ kho khớp, đơn online đã hoàn tất ở trạng thái đã giao; seed lại không nhân bản dữ liệu hay ghi đè tài khoản đã chỉnh sửa.
 
-Kết quả lần kiểm tra bàn giao ngày 21/10/2026: **81 tests, 779 assertions, đạt toàn bộ trên cả SQLite và MySQL 8.0.46**. PHP liên quan được định dạng bằng Pint; Blade đã biên dịch thành công; JavaScript kiểm tra bằng node --check. Không dùng số lượng bài test như cam kết không còn lỗi.
+Kết quả xác minh ngày 20/11/2026: **111 tests, 1269 assertions, đạt toàn bộ trên cả SQLite và MySQL 8.0.46**. PHP liên quan được định dạng bằng Pint; Blade đã biên dịch thành công; JavaScript kiểm tra bằng node --check. Không dùng số lượng bài test như cam kết không còn lỗi.
 
 CustomerShoppingTest bổ sung kiểm tra điều hướng đăng nhập/sản phẩm/thương hiệu, giá sắp xếp theo SKU khớp size/màu, quay về giỏ và giữ giỏ sau đăng nhập, chặn chuyển hướng ra ngoài. Chat kiểm tra hãng/size/màu/giá trên cùng SKU, trừ giữ chỗ, hết hàng/ngừng bán, ghi nhớ/reset tiêu chí, các dạng 800k/1tr5/1,5 triệu, chính sách, lịch sử 12 lượt, giới hạn request, không lộ khóa và chuyển về danh mục khi API lỗi. OpenAI dùng HTTP fake; chưa kiểm tra gọi thật vì chưa có API key.
 
@@ -88,6 +88,10 @@ QrPaymentTest có 12 ca/119 assertions: dữ liệu thanh toán phía server, c�
 
 Xem cấu hình và giới hạn tại [PAYMENT_DELIVERY.md](PAYMENT_DELIVERY.md).
 
-## Hoàn thiện khách hàng ngày 21/10/2026
+## Hoàn thiện khách hàng ngày 22/10/2026
 
-Bộ đầy đủ: **81 tests / 779 assertions**, đạt trên SQLite và MySQL 8.0.46. CustomerExperienceTest thêm 12 ca / 113 assertions: hết hạn QR và ngoại lệ đối soát; trả lượt coupon đúng một lần; tiền đến muộn; outbox email và lỗi SMTP; token reset riêng, hết hạn, dùng một lần và thu hồi phiên; đánh giá đã mua/duyệt/escape, chặn duyệt nội dung vừa bị sửa; yêu cầu đổi trả riêng tư/gửi lặp/điều kiện đóng; gallery giữ ảnh cũ/đổi bìa/chặn ảnh sản phẩm khác, giới hạn ảnh và xóa tệp vừa lưu khi transaction lỗi. Dữ liệu demo hiện 24 sản phẩm, 72 SKU, 34 đơn và 30 thanh toán. Đơn 34, đánh giá và yêu cầu hỗ trợ đều có nhãn DEMO, không có giao dịch thật. SMTP chưa cấu hình, không gửi thư thật.
+Bộ đầy đủ: **111 tests / 1269 assertions**, đạt trên SQLite và MySQL 8.0.46. CustomerExperienceTest thêm 12 ca / 113 assertions: hết hạn QR và ngoại lệ đối soát; trả lượt coupon đúng một lần; tiền đến muộn; outbox email và lỗi SMTP; token reset riêng, hết hạn, dùng một lần và thu hồi phiên; đánh giá đã mua/duyệt/escape, chặn duyệt nội dung vừa bị sửa; yêu cầu đổi trả riêng tư/gửi lặp/điều kiện đóng; gallery giữ ảnh cũ/đổi bìa/chặn ảnh sản phẩm khác, giới hạn ảnh và xóa tệp vừa lưu khi transaction lỗi. Dữ liệu demo hiện 24 sản phẩm, 72 SKU, 34 đơn và 30 thanh toán. Đơn 34, đánh giá và yêu cầu hỗ trợ đều có nhãn DEMO, không có giao dịch thật. SMTP chưa cấu hình, không gửi thư thật.
+
+## Hoàn thiện danh mục ngày 22/10/2026
+
+CatalogCompletionTest bổ sung 4 ca / 311 assertions: 24 phân loại cụ thể, thông số có nguồn demo, 48 ảnh vẽ và 6 ảnh stock tham khảo có thể phục vụ, nhãn trên trang và công cụ AI; cập nhật dữ liệu cũ, chạy lặp, giữ nội dung riêng và ảnh tải lên, giữ nguyên các dòng giá/kho/đơn/tiền. Lệnh kiểm tra dịch vụ không gọi API, gửi thư hoặc lộ bí mật. Tổng xác minh hiện tại **111 tests / 1291 assertions** đạt trên SQLite và MySQL 8.0.46. Giao diện sản phẩm cần được kiểm tra lại ở 1280×900 và 390×844 sau khi thêm ảnh tham khảo. Ảnh minh chứng catalog-completed-desktop.png và catalog-completed-mobile.png trong docs/screenshots phản ánh bản 48 ảnh vẽ trước đó. Chưa kiểm tra nhà cung cấp thật vì chủ đồ án chưa có cấu hình.

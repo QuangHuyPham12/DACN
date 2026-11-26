@@ -92,7 +92,8 @@ class CustomerExperienceTest extends TestCase
 
     public function test_expiry_preserves_reported_confirmed_paid_and_legacy_qr_orders(): void
     {
-        $reported = $this->order(['payment_method' => 'bank_transfer']);
+        $coupon = Coupon::create(['code' => 'REPORTED', 'name' => 'Test', 'type' => 'fixed', 'value' => 10000, 'minimum_order' => 0, 'usage_limit' => 1, 'is_active' => true]);
+        $reported = $this->order(['payment_method' => 'bank_transfer', 'coupon_code' => 'REPORTED']);
         $this->service->reportTransfer($reported);
         $confirmed = $this->order(['payment_method' => 'bank_transfer']);
         $this->service->advanceDelivery($confirmed, $this->admin, 'confirmed');
@@ -107,6 +108,7 @@ class CustomerExperienceTest extends TestCase
             $this->assertSame('pending', $order->fresh()->status);
         }
         $this->assertSame(4, $this->variant->fresh()->reserved_stock);
+        $this->assertSame(1, $coupon->fresh()->used_count);
     }
 
     public function test_expired_page_hides_qr_and_late_payment_requires_refund(): void
@@ -228,6 +230,8 @@ class CustomerExperienceTest extends TestCase
         $ticket = SupportRequest::create(['sales_order_id' => $order->id, 'customer_account_id' => $this->account->id, 'kind' => 'return', 'reason' => 'Muốn trả toàn bộ đơn do không phù hợp.']);
         $staff = User::factory()->create(['role' => 'staff', 'is_active' => true]);
         $this->actingAs($staff, 'web')->put(route('care.requests.respond', $ticket), ['status' => 'approved', 'staff_reply' => 'Cửa hàng đồng ý kiểm tra, vui lòng liên hệ gửi hàng.'])->assertSessionHasNoErrors();
+        $this->actingAs($this->account, 'customer')->get(route('account.support', $order))->assertOk()->assertSee('Đã đồng ý tiếp nhận')->assertSee('Cửa hàng đồng ý kiểm tra, vui lòng liên hệ gửi hàng.');
+        $this->actingAs($staff, 'web');
         $this->put(route('care.requests.respond', $ticket), ['status' => 'resolved', 'staff_reply' => 'Đã hoàn thành xử lý yêu cầu của bạn.'])->assertSessionHasErrors('status');
         $this->service->returnSale($order, $this->admin, 'Đã kiểm tra hàng và hoàn tiền thực tế.', true);
         $this->put(route('care.requests.respond', $ticket), ['status' => 'resolved', 'staff_reply' => 'Đã nhận hàng và ghi nhận hoàn tiền hàng.'])->assertSessionHasNoErrors();

@@ -48,6 +48,7 @@ class ProductController extends Controller
         $data = $request->validate(['name' => 'required|string|max:200', 'description' => 'nullable|string|max:5000', 'category_id' => 'required|exists:categories,id', 'brand_id' => 'required|exists:brands,id', 'is_active' => 'required|boolean', 'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096']);
         unset($data['image']);
         $details = $request->validate(['material' => 'nullable|string|max:255', 'fit_note' => 'nullable|string|max:500', 'care_note' => 'nullable|string|max:2000', 'size_note' => 'nullable|string|max:2000', 'images' => 'nullable|array|max:8', 'images.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:4096']);
+        $details = array_merge($details, $request->validate(['is_demo' => 'sometimes|boolean']));
         unset($details['images']);
         $data = array_merge($data, $details);
         $files = array_merge($request->hasFile('image') ? [$request->file('image')] : [], $request->file('images', []));

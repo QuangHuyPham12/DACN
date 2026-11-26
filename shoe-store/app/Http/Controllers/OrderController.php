@@ -7,6 +7,7 @@ use App\Models\ProductVariant;
 use App\Models\SalesOrder;
 use App\Services\StoreService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class OrderController extends Controller
 {
@@ -28,7 +29,7 @@ class OrderController extends Controller
 
     public function create()
     {
-        return view('admin.transaction-form', ['pageTitle' => 'Tạo đơn bán tại quầy', 'purchase' => false, 'contacts' => Customer::orderBy('name')->get(), 'variants' => ProductVariant::with(['product', 'size', 'color'])->where('is_active', true)->whereHas('product', fn ($q) => $q->where('is_active', true))->orderBy('sku')->get()]);
+        return view('admin.transaction-form', ['pageTitle' => 'Tạo đơn bán tại quầy', 'purchase' => false, 'orderToken' => (string) Str::uuid(), 'contacts' => Customer::orderBy('name')->get(), 'variants' => ProductVariant::with(['product', 'size', 'color'])->where('is_active', true)->whereColumn('stock', '>', 'reserved_stock')->whereHas('product', fn ($q) => $q->where('is_active', true))->orderBy('sku')->get()]);
     }
 
     public function store(Request $request, StoreService $service)

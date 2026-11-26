@@ -16,8 +16,10 @@ use App\Models\Size;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\StoreService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -130,6 +132,33 @@ class StoreFlowTest extends TestCase
         $this->get('/admin')->assertOk()->assertDontSee('Doanh thu hôm nay');
     }
 
+    public function test_staff_cannot_bypass_admin_only_mutations_with_direct_requests(): void
+    {
+        $this->stock();
+        $purchase = $this->service->createPurchase([
+            'supplier_id' => $this->supplier->id,
+            'items' => [['variant_id' => $this->variant->id, 'quantity' => 1, 'unit_cost' => 400000]],
+        ], $this->admin);
+        $order = $this->sale();
+        $brand = $this->variant->product->brand;
+
+        $this->actingAs($this->staff);
+
+        $this->put('/admin/data/brands/'.$brand->id, ['name' => 'Thương hiệu bị sửa trái phép'])->assertForbidden();
+        $this->delete('/admin/data/brands/'.$brand->id)->assertForbidden();
+        $this->put('/admin/products/'.$this->variant->product_id, ['name' => 'Sản phẩm bị sửa trái phép'])->assertForbidden();
+        $this->post('/admin/products/'.$this->variant->product_id.'/variants', [])->assertForbidden();
+        $this->post('/admin/purchases/'.$purchase->id.'/confirm')->assertForbidden();
+        $this->post('/admin/adjustments', [])->assertForbidden();
+        $this->post('/admin/orders/'.$order->id.'/return', [])->assertForbidden();
+
+        $this->assertSame('SOLE', $brand->fresh()->name);
+        $this->assertSame('Giày thử nghiệm', $this->variant->product->fresh()->name);
+        $this->assertSame('draft', $purchase->fresh()->status);
+        $this->assertSame('draft', $order->fresh()->status);
+        $this->assertSame(10, $this->variant->fresh()->stock);
+    }
+
     public function test_disabled_user_is_denied_even_with_existing_session(): void
     {
         $this->admin->update(['is_active' => false]);
@@ -146,6 +175,17 @@ class StoreFlowTest extends TestCase
         $this->assertTrue(Hash::check('Newpass123', $this->admin->fresh()->password));
         $this->post('/dang-xuat')->assertRedirect('/dang-nhap');
         $this->assertGuest();
+    }
+
+    public function test_customer_login_page_links_to_separate_staff_login(): void
+    {
+        $this->admin->update(['email' => 'unified-admin@test.vn', 'password' => 'Testpass123']);
+
+        $this->get('/tai-khoan/dang-nhap')->assertOk()->assertSee(route('login'));
+        $this->post('/tai-khoan/dang-nhap', ['email' => 'unified-admin@test.vn', 'password' => 'Testpass123'])->assertSessionHasErrors('email');
+        $this->assertGuest('web');
+        $this->post('/dang-nhap', ['email' => 'unified-admin@test.vn', 'password' => 'Testpass123'])->assertRedirect('/admin');
+        $this->assertAuthenticatedAs($this->admin->fresh());
     }
 
     public function test_purchase_confirmation_is_idempotent_and_draft_does_not_increase_stock(): void
@@ -172,6 +212,20 @@ class StoreFlowTest extends TestCase
         $this->assertSame(1, Payment::count());
         $this->assertSame(1, InventoryMovement::where('kind', 'sale')->count());
         $this->assertSame('completed', $order->fresh()->status);
+    }
+
+    public function test_pos_completion_records_the_actual_bank_transfer_method(): void
+    {
+        $this->stock();
+        $order = $this->sale();
+
+        $this->service->completeSale($order, $this->staff, 'bank_transfer');
+
+        $this->assertSame('completed', $order->fresh()->status);
+        $this->assertSame('bank_transfer', $order->fresh()->payment_method);
+        $this->assertSame('bank_transfer', $order->payment()->firstOrFail()->method);
+        $this->assertSame(9, $this->variant->fresh()->stock);
+        $this->assertSame(1, InventoryMovement::where('kind', 'sale')->count());
     }
 
     public function test_competing_drafts_cannot_oversell_the_last_pair(): void
@@ -208,6 +262,31 @@ class StoreFlowTest extends TestCase
         $this->assertSame(0, InventoryMovement::where('kind', 'sale')->count());
     }
 
+    public function test_database_failure_after_stock_update_rolls_back_the_entire_completion(): void
+    {
+        $this->stock(2);
+        $order = $this->sale();
+        InventoryMovement::create([
+            'product_variant_id' => $this->variant->id,
+            'user_id' => $this->staff->id,
+            'kind' => 'sale',
+            'quantity' => -1,
+            'balance_after' => 2,
+            'reference_type' => 'sale',
+            'reference_id' => $order->id,
+        ]);
+
+        try {
+            $this->service->completeSale($order, $this->staff, 'cash');
+            $this->fail('The unique inventory reference must reject the completion.');
+        } catch (QueryException) {
+            $this->assertSame(2, $this->variant->fresh()->stock);
+            $this->assertSame('draft', $order->fresh()->status);
+            $this->assertSame(0, Payment::count());
+            $this->assertSame(1, InventoryMovement::where('reference_type', 'sale')->where('reference_id', $order->id)->count());
+        }
+    }
+
     public function test_completed_sales_cannot_be_cancelled_and_cancelled_sales_cannot_be_paid(): void
     {
         $this->stock();
@@ -240,6 +319,18 @@ class StoreFlowTest extends TestCase
         $this->assertSame(0, SalesOrder::count());
     }
 
+    public function test_pos_order_creation_is_idempotent_with_its_form_token(): void
+    {
+        $this->stock();
+        $data = ['checkout_token' => (string) Str::uuid(), 'items' => [['variant_id' => $this->variant->id, 'quantity' => 1]]];
+
+        $this->actingAs($this->staff)->post('/admin/orders', $data)->assertSessionHasNoErrors();
+        $this->post('/admin/orders', $data)->assertSessionHasNoErrors();
+
+        $this->assertSame(1, SalesOrder::count());
+        $this->assertSame(1, SalesOrder::firstOrFail()->items()->count());
+    }
+
     public function test_product_variant_validation_and_direct_stock_tampering(): void
     {
         $this->stock();
@@ -251,6 +342,18 @@ class StoreFlowTest extends TestCase
         $this->put($url, $data)->assertSessionHasNoErrors();
         $this->assertSame(10, $this->variant->fresh()->stock);
         $this->post('/admin/products/'.$this->variant->product_id.'/variants', $data)->assertSessionHasErrors(['sku', 'size_id']);
+    }
+
+    public function test_mysql_database_disallows_reserving_more_than_physical_stock(): void
+    {
+        if (DB::getDriverName() !== 'mysql') {
+            $this->assertTrue(true);
+
+            return;
+        }
+
+        $this->expectException(QueryException::class);
+        DB::table('product_variants')->whereKey($this->variant->id)->update(['reserved_stock' => 1]);
     }
 
     public function test_online_checkout_is_idempotent_and_does_not_reserve_stock(): void
@@ -279,6 +382,44 @@ class StoreFlowTest extends TestCase
         $this->assertSame(0, SalesOrder::count());
     }
 
+    public function test_checkout_rechecks_stock_held_after_the_cart_was_created(): void
+    {
+        $this->stock(1);
+        $checkoutToken = (string) Str::uuid();
+        $this->withSession(['cart' => [$this->variant->id => 1], 'checkout_token' => $checkoutToken]);
+
+        config(['payment.bank_bin' => '970436', 'payment.bank_name' => 'Test Bank', 'payment.account_number' => '0000000000000', 'payment.account_name' => 'TAI KHOAN KIEM THU']);
+        $held = $this->service->createSale([
+            'customer_name' => 'Khách QR',
+            'customer_phone' => '0901234567',
+            'shipping_address' => 'Hà Nội',
+            'payment_method' => 'bank_transfer',
+            'items' => [['variant_id' => $this->variant->id, 'quantity' => 1]],
+        ], null, 'online');
+
+        $this->post('/dat-hang', [
+            'checkout_token' => $checkoutToken,
+            'customer_name' => 'Khách COD',
+            'customer_phone' => '0907654321',
+            'shipping_address' => 'Đà Nẵng',
+            'payment_method' => 'cod',
+        ])->assertSessionHasErrors('items');
+
+        $this->assertSame(1, SalesOrder::count());
+        $this->assertSame($held->id, SalesOrder::firstOrFail()->id);
+        $this->assertSame(1, $this->variant->fresh()->stock);
+        $this->assertSame(1, $this->variant->fresh()->reserved_stock);
+    }
+
+    public function test_pos_form_hides_skus_without_available_stock(): void
+    {
+        $this->variant->forceFill(['stock' => 1, 'reserved_stock' => 1])->save();
+
+        $this->actingAs($this->staff)->get('/admin/orders/create')
+            ->assertOk()
+            ->assertDontSee($this->variant->sku);
+    }
+
     public function test_customer_crud_and_historical_data_delete_protection(): void
     {
         $this->actingAs($this->staff)->post('/admin/data/customers', ['name' => 'Khách mới', 'phone' => '0901234567'])->assertSessionHasNoErrors();
@@ -301,6 +442,30 @@ class StoreFlowTest extends TestCase
         $response = $this->actingAs($this->admin)->get('/admin/reports?from='.today()->toDateString().'&to='.today()->toDateString());
         $response->assertOk()->assertViewHas('revenue', fn ($value) => (int) $value === 1500000)->assertViewHas('count', 1);
         $this->get('/admin/reports?from=2026-10-22&to=2026-10-21')->assertSessionHasErrors('to');
+    }
+
+    public function test_dashboard_and_report_use_completed_sales_cash_and_available_stock(): void
+    {
+        $this->stock(5);
+        $completed = $this->sale();
+        $this->service->completeSale($completed, $this->staff, 'cash');
+        $this->sale();
+
+        $dashboard = $this->actingAs($this->admin)->get('/admin');
+        $dashboard->assertOk()
+            ->assertViewHas('stockCount', fn ($value) => (int) $value === 4)
+            ->assertViewHas('pendingCount', fn ($value) => (int) $value === 1)
+            ->assertViewHas('todayCount', fn ($value) => (int) $value === 1)
+            ->assertViewHas('revenue', fn ($value) => (int) $value === 750000)
+            ->assertViewHas('lowStock', fn ($items) => $items->contains('id', $this->variant->id));
+
+        $report = $this->get('/admin/reports?from='.today()->toDateString().'&to='.today()->toDateString());
+        $report->assertOk()
+            ->assertViewHas('count', fn ($value) => (int) $value === 1)
+            ->assertViewHas('revenue', fn ($value) => (int) $value === 750000)
+            ->assertViewHas('receipts', fn ($value) => (int) $value === 750000)
+            ->assertViewHas('cashNet', fn ($value) => (int) $value === 750000)
+            ->assertViewHas('top', fn ($items) => $items->first()?->sku === $this->variant->sku && (int) $items->first()?->units === 1);
     }
 
     public function test_admin_cannot_lock_their_own_account(): void

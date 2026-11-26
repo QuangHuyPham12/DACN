@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CustomerCredentialVersion;
 use App\Http\Middleware\CustomerSession;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\StoreRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,7 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [CustomerCredentialVersion::class]);
+        $middleware->web(append: [CustomerCredentialVersion::class, SecurityHeaders::class]);
         $middleware->alias(['role' => StoreRole::class, 'customer' => CustomerSession::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

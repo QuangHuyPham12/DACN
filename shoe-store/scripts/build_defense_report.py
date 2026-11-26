@@ -66,7 +66,7 @@ diagram('data-relations','Các quan hệ dữ liệu chính',[
     'Sơ đồ rút gọn; ERD đầy đủ và ràng buộc trong docs/DATABASE.md và migration.')
 
 # Reuse actual screenshots; no invented interface or customer feedback.
-for source,target,height in [('support-request.jpg','support-screen.png',1080),('password-recovery.jpg','password-screen.png',900),('review-moderation.jpg','review-screen.png',950),('storefront-desktop.jpg','storefront-screen.png',900),('delivery-tracking.jpg','tracking-screen.png',1100)]:
+for source,target,height in [('catalog-completed-desktop.png','catalog-screen.png',900),('support-request.jpg','support-screen.png',1080),('password-recovery.jpg','password-screen.png',900),('review-moderation.jpg','review-screen.png',950),('storefront-desktop.jpg','storefront-screen.png',900),('delivery-tracking.jpg','tracking-screen.png',1100)]:
     p=ROOT/'docs/screenshots'/source
     if p.exists():
         im=Image.open(p).convert('RGB'); im.crop((0,0,im.width,min(height,im.height))).save(OUT/target)
@@ -76,7 +76,7 @@ pages=[
 ('p','Nhóm xây dựng SOLE để quản lý một cửa hàng giày và một kho, đồng thời cho khách mua trực tuyến. Hệ thống quản lý theo SKU gồm mẫu giày, size và màu; mỗi giao dịch nhập, bán, điều chỉnh và trả hàng có chứng từ để đối chiếu.'),
 ('p','Phần mềm hiện chạy bằng PHP Laravel, JavaScript và MySQL. Các chức năng mua hàng, giữ kho, thanh toán và giao hàng đã được triển khai cùng kiểm thử tự động. Dữ liệu, ảnh minh họa và các giao dịch DEMO phục vụ đồ án; không đại diện hoạt động kinh doanh thực tế.'),
 ('table',[['Vai trò','Phạm vi'],['Khách hàng','Xem và lọc giày, giỏ hàng, đặt COD/QR, tài khoản, đánh giá đã mua, yêu cầu đổi/trả'],['Nhân viên','POS, xử lý đơn và vận chuyển, tra cứu tồn, khách hàng, phản hồi yêu cầu'],['Quản trị viên','Danh mục, nhập/điều chỉnh kho, hoàn tiền, phân quyền, báo cáo và kiểm duyệt']]),
-('p','Báo cáo mô tả bản triển khai ngày 21/10/2026, đối chiếu đề cương hiện có của môn Đồ án chuyên ngành Công nghệ phần mềm. Thông tin hành chính, mã sinh viên và nhận xét giảng viên cần được nhóm bổ sung theo hồ sơ chính thức; báo cáo không tự điền điểm hoặc xác nhận.')]),
+('p','Báo cáo mô tả bản triển khai ngày 22/10/2026, đối chiếu đề cương hiện có của môn Đồ án chuyên ngành Công nghệ phần mềm. Thông tin hành chính, mã sinh viên và nhận xét giảng viên cần được nhóm bổ sung theo hồ sơ chính thức; báo cáo không tự điền điểm hoặc xác nhận.')]),
 ('Chương 1 Cơ sở công nghệ',[
 ('p','Laravel tổ chức ứng dụng theo MVC. Route và middleware xác định điểm truy cập, phiên đăng nhập và quyền; controller xác thực dữ liệu; service tập trung các thay đổi kho, đơn và tiền trong transaction; Eloquent ánh xạ dữ liệu quan hệ. Blade tạo HTML, JavaScript tăng tương tác trên trình duyệt.'),
 ('img','architecture.png'),
@@ -108,7 +108,7 @@ pages=[
 ('Đánh giá sản phẩm và nội dung danh mục',[
 ('p','Chỉ tài khoản có đơn hoàn tất chứa sản phẩm mới gửi được đánh giá từ 1 đến 5 sao. Nội dung mới/chỉnh sửa ở trạng thái chờ duyệt; chỉ admin duyệt hoặc ẩn. Điểm trung bình chỉ dùng đánh giá đã duyệt. Tên hiển thị rút gọn và nội dung được escape; không công khai email hay địa chỉ.'),
 ('img','review-screen.png'),
-('p','Admin có thể thêm chất liệu đã xác nhận, form, cách chăm sóc và ghi chú size cho từng mẫu. Thư viện tối đa 8 ảnh JPG/PNG/WebP, mỗi ảnh không quá 4 MB, cho phép đổi bìa và xóa từng ảnh. Ảnh thật phải đúng mẫu, màu và có quyền sử dụng. Chưa có ảnh thật thì giữ nhãn minh họa, không tạo thông số hoặc lời đánh giá giả.')]),
+('p','Danh mục đã bổ sung 24 bộ thông số mô phỏng có nhãn DEMO và 48 ảnh vẽ minh họa. Admin có thể thêm chất liệu đã xác nhận, form, cách chăm sóc và ghi chú size cho từng mẫu. Thư viện tối đa 8 ảnh JPG/PNG/WebP, mỗi ảnh không quá 4 MB, cho phép đổi bìa và xóa từng ảnh. Ảnh thật phải đúng mẫu, màu và có quyền sử dụng. Chưa có ảnh thật thì giữ nhãn minh họa, không tạo thông số hoặc lời đánh giá giả.')]),
 ('Yêu cầu đổi size và trả hàng',[
 ('img','support-screen.png'),
 ('p','Khách gửi yêu cầu từ đơn của mình trong trang tài khoản. Yêu cầu gồm lý do và size mong muốn nếu đổi; một yêu cầu trên mỗi đơn. Cửa hàng tiếp nhận, trao đổi, đồng ý hoặc từ chối. Phản hồi gần nhất được hiển thị cho đúng khách sở hữu đơn.'),
@@ -119,7 +119,7 @@ pages=[
 ('p','Email xác nhận được ghi vào outbox trong transaction đặt hàng, sau đó tác vụ gửi và thử lại tối đa ba lần nếu lỗi. Chế độ log/array tạo bản xem thử, không báo gửi thật. SMTP cần cấu hình từ nhà cung cấp; khởi động lại worker sau khi sửa. Không đặt mật khẩu, API key hoặc log trong public.'),
 ('p','Sao lưu SQL MySQL, thư mục ảnh và .env riêng. Trên hosting dùng web root public, HTTPS, production, tắt debug và mật khẩu thật. Không dùng artisan serve làm web server công khai. Cấu hình ngân hàng và AI do chủ đồ án tự điền theo lựa chọn đã thống nhất.')]),
 ('Kết quả kiểm thử',[
-('p','Bộ kiểm thử đạt 81 ca với 779 assertions trên SQLite và MySQL 8.0.46. Bài kiểm thử MySQL chỉ dựng dữ liệu trong sole_store_test. SQL schema/demo được xuất từ migration và kiểm tra import riêng. Dữ liệu website được đối chiếu tồn, giữ chỗ, đơn và tiền.'),
+('p','Bộ kiểm thử đạt 99 ca với 1164 assertions trên SQLite và MySQL 8.0.46. Bài kiểm thử MySQL chỉ dựng dữ liệu trong sole_store_test. SQL schema/demo được xuất từ migration và kiểm tra import riêng. Dữ liệu website được đối chiếu tồn, giữ chỗ, đơn và tiền.'),
 ('table',[['Nhóm kiểm tra','Điều kiện được xác minh'],['Đơn và kho','Không bán vượt tồn, giữ đúng SKU, hoàn tất/hủy không ghi lặp'],['Thanh toán','Đúng tổng, mã ngân hàng duy nhất, báo chuyển chưa thu, hoàn/tiền đến muộn'],['Hết hạn QR','Trả giữ/lượt mã một lần; không hủy đơn đã báo, thu, xác nhận hoặc đơn cũ'],['Tài khoản','Token riêng, băm, hết hạn, dùng một lần và thu hồi phiên cũ'],['Khách hàng','Đánh giá sau mua, duyệt/ẩn, escape; yêu cầu riêng tư và chống gửi lặp'],['Email và ảnh','Mail lỗi không mất đơn; outbox một lần; giữ ảnh cũ, đổi bìa và chặn ảnh khác sản phẩm']]),
 ('p','Đã kiểm tra trình duyệt: đăng nhập khách, gửi yêu cầu đổi size, admin phản hồi, gửi và duyệt đánh giá. Tài khoản/đơn minh họa có nhãn DEMO. Chưa thực hiện chuyển tiền ngân hàng, gửi SMTP thật hoặc gọi AI bằng khóa thật; kiểm thử không chứng minh các tích hợp này đã hoạt động ngoài môi trường đồ án.')]),
 ('Kết luận và hướng phát triển',[
@@ -129,6 +129,18 @@ pages=[
 ('p','Giới thiệu mục tiêu và ba vai trò trong một phút. Trình bày khách lọc giày, giỏ, COD/QR và theo dõi trong hai phút. Minh họa nhập kho, giữ chỗ và hoàn tất trong hai phút. Trình bày hết hạn QR, quên mật khẩu, đánh giá và yêu cầu đổi/trả trong hai phút. Dành hai phút cho MySQL, test, báo cáo và một phút giải thích giới hạn.'),
 ('h','Tài liệu tham khảo và đối chiếu'),
 ('p','Tài liệu dự án: README.md; docs/PROJECT.md; DATABASE.md; TESTING.md; PAYMENT_DELIVERY.md; CUSTOMER_EXPERIENCE.md. Nguồn khung báo cáo: BaoCaoBTL/DE_CUONG_BTL_WEBSITE_QUAN_LY_BAN_HANG.docx. Tài liệu công nghệ: laravel.com/docs/12.x; dev.mysql.com/doc/refman/8.0/en; developer.mozilla.org. Không sao chép nhận xét giảng viên hoặc kết quả chấm điểm.')])]
+
+
+pages.insert(8, ('Hoàn thiện phân loại và thông số giày',[
+('p','Danh mục hiện có 24 mẫu thuộc 6 hãng và 5 loại: Sneaker, giày chạy bộ, giày thể thao, giày casual, giày thời trang. Phân loại gắn theo từng mẫu thay cho phép chia dư theo chỉ số. Court Vision Low và 327 Lifestyle thuộc Sneaker; Chuck 70 Canvas và Authentic Canvas thuộc casual; Run Star Motion ở nhóm thời trang.'),
+('img','catalog-screen.png'),
+('p','Mỗi mẫu có mô tả riêng, chất liệu, form, chăm sóc và ghi chú size. Đây là thông số mô phỏng chưa được hãng xác nhận. 48 ảnh vẽ tự tạo ở hai góc có nhãn DEMO, không phải ảnh chính xác của mẫu hoặc màu SKU. Chỉ có 39 Trắng, 40 Đen, 41 Kem đã được tạo SKU; không tạo thêm tồn cho size tham chiếu.'),
+('p','Lệnh store:catalog-sync sao lưu và bổ sung demo gốc, giữ nội dung tùy chỉnh và ảnh cửa hàng tải lên. Giá, SKU, kho và chứng từ không đổi. products.is_demo và product_images.is_illustration lưu nguồn dữ liệu. Bản mới thêm migration, tổng vẫn 34 bảng.')]))
+pages.insert(9, ('AI hội thoại và cấu hình dịch vụ',[
+('p','Có API key, ConversationalShoeAdvisor gửi hội thoại tới OpenAI Responses và cho mô hình gọi search_catalog hoặc product_details. PHP kiểm tra tham số, giới hạn số vòng và lấy dữ liệu MySQL chỉ đọc. Không gửi dữ liệu tài khoản, đơn hàng hoặc ngân hàng cho mô hình. Hỏi tiếp dùng lịch sử tối đa 12 mục và ngữ cảnh mẫu đang xem.'),
+('table',[['Dịch vụ','Trạng thái bàn giao và bước tiếp theo'],['AI','Chưa có khóa; đang tra cứu theo quy tắc. Tự điền OPENAI_API_KEY, clear config rồi store:ai-status --check khi chấp nhận phí gọi thử.'],['VietQR','Chưa có ngân hàng; khách dùng COD. Điền PAYMENT_*, quét kiểm tra người nhận, nhân viên đối soát thủ công.'],['Email','MAIL_MAILER=log; chưa gửi thư thật. Điền SMTP, clear config, khởi động lại worker, thử bằng email của nhóm.']]),
+('p','Chi tiết thao tác và cách tắt dịch vụ ở docs/SERVICES_SETUP.md. store:services-status chỉ kiểm tra cấu hình, không chứng minh API hoặc SMTP đã kết nối. Chưa thử giao dịch ngân hàng, thư SMTP hay câu trả lời mô hình thật; test HTTP fake xác minh tích hợp và các ràng buộc phía PHP.'),
+('p','Lợi nhuận theo giá vốn, trả từng sản phẩm, API hãng vận chuyển, webhook ngân hàng và nhiều kho được giữ ở hướng phát triển. Hệ thống hiện theo dõi giao hàng bằng dữ liệu nhân viên cập nhật.')]))
 
 doc=Document(); sec=doc.sections[0]
 # Word's bundled template adds decorative borders to Title and Subtitle.
@@ -153,14 +165,14 @@ field=OxmlElement('w:fldSimple'); field.set(qn('w:instr'),'PAGE'); footer._p.app
 doc.add_paragraph('TRƯỜNG ĐẠI HỌC CÔNG NGHỆ ĐÔNG Á',style='Subtitle')
 doc.add_paragraph('Báo cáo kỹ thuật website quản lý cửa hàng bán giày',style='Title')
 doc.add_paragraph('PHP  JavaScript  MySQL',style='Subtitle')
-doc.add_paragraph('Nhóm 6\nPhạm Quang Huy\nĐào Ngọc Tú')
-doc.add_paragraph('Người hướng dẫn theo đề cương\nThS. Mai Văn Linh')
+doc.add_paragraph('Nhóm 6\nPhạm Quang Huy  20234066\nĐào Ngọc Tú  20233626')
+doc.add_paragraph('Học phần Đồ án chuyên ngành')
 doc.add_paragraph('Bắc Ninh tháng 10 năm 2026')
 doc.add_heading('Nội dung báo cáo',level=2)
-doc.add_paragraph('Báo cáo mô tả phần mềm đã triển khai, thiết kế dữ liệu, quy tắc kho và thanh toán, các bổ sung cho khách hàng, kết quả kiểm thử và hướng dẫn chạy demo. Nội dung được cập nhật theo mã nguồn ngày 21/10/2026.')
+doc.add_paragraph('Báo cáo mô tả phần mềm đã triển khai, thiết kế dữ liệu, quy tắc kho và thanh toán, các bổ sung cho khách hàng, kết quả kiểm thử và hướng dẫn chạy demo. Nội dung được cập nhật theo mã nguồn ngày 22/10/2026.')
 doc.add_paragraph('Các tài khoản, chứng từ và nhận xét có nhãn DEMO chỉ dùng để minh họa. Thông tin ngân hàng, SMTP và API AI chưa được cấu hình để giao dịch thật.')
 
-md=['# Báo cáo kỹ thuật website quản lý cửa hàng bán giày','\nNhóm 6 — Phạm Quang Huy và Đào Ngọc Tú. Cập nhật 21/10/2026.\n']
+md=['# Báo cáo kỹ thuật website quản lý cửa hàng bán giày','\nNhóm 6 — Phạm Quang Huy 20234066 và Đào Ngọc Tú 20233626. Học phần Đồ án chuyên ngành. Cập nhật 22/10/2026.\n']
 for title,blocks in pages:
     doc.add_page_break(); doc.add_heading(title,level=1); md.append('\n## '+title+'\n')
     for kind,value in blocks:
@@ -196,7 +208,7 @@ for title,blocks in pages:
             doc.add_paragraph('')
             md.extend(['| '+' | '.join(row)+' |' for row in value])
     
-doc.save(OUT/'BAO_CAO_KY_THUAT_SOLE.docx')
-(OUT/'BAO_CAO_KY_THUAT_SOLE.md').write_text('\n'.join(md),encoding='utf-8')
+doc.save(OUT/'BAO_CAO_KY_THUAT_SOLE_V3.docx')
+(OUT/'BAO_CAO_KY_THUAT_SOLE_V3.md').write_text('\n'.join(md),encoding='utf-8')
 (BUILD/'report-pages.json').write_text(json.dumps(pages,ensure_ascii=False),encoding='utf-8')
 print('Created report and diagrams:',OUT)
